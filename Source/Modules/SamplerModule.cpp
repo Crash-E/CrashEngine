@@ -13,14 +13,10 @@ SamplerModule::~SamplerModule()
 
 bool SamplerModule::init()
 {
-	ID3D12Device5* device = app->getD3D12()->getDevice();
+	device = app->getD3D12()->getDevice();
 
-	D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
-	heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER;
-	heapDesc.NumDescriptors = 4;
-	heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-
-	device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&samplerHeap));
+	samplerHeap = createDescriptorHeap(device, D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER, 4,
+		D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE);
 	samplerDescriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
 
 	CreateDefaultSamplers(device);
@@ -65,5 +61,5 @@ void SamplerModule::CreateDefaultSamplers(ID3D12Device* device)
 
 D3D12_GPU_DESCRIPTOR_HANDLE SamplerModule::GetGPUHandle(UINT index) const
 {
-	return CD3DX12_GPU_DESCRIPTOR_HANDLE(samplerHeap->GetGPUDescriptorHandleForHeapStart(), index, samplerDescriptorSize);
+	return getGPUHandle(samplerHeap.Get(), index, samplerDescriptorSize);
 }

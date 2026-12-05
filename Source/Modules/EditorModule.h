@@ -31,5 +31,13 @@ private:
 
 	void applyWindowSize();
 	void setWindowMode(WindowMode newMode);
+
+	void drawMenuBar();
+	void drawTimersWindow();
+	void drawConsoleWindow();
+	void drawHardwareWindow();
+	void drawWindowOptionsWindow();
+	void drawGraphicsWindow();
+	void drawAboutWindow();
 };
 

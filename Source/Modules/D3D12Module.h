@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Module.h"
+#include "D3D12helpers.h"
 
 #include <dxgi1_6.h>
 

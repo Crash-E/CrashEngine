@@ -18,6 +18,8 @@ public:
 	void setSamplerIndex(int index) { samplerIndex = index; }
 
 private:
+
+	ID3D12Device5* device = nullptr;
 	DebugDrawPass* debugDraw = nullptr;
 	ComPtr<ID3D12RootSignature> rootSignature;
 	ComPtr<ID3D12Resource> vertexBuffer;

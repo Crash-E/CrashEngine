@@ -24,13 +24,13 @@ TriangleModule::~TriangleModule()
 
 bool TriangleModule::init()
 {
-	ID3D12Device5* device = app->getD3D12()->getDevice();
+	device = app->getD3D12()->getDevice();
 
 	texture = app->getResourceModule()->CreateTextureFromFile(L"Assets/dog.dds");
 	srvSlot = app->getShaderDescModule()->CreateSRV(texture.Get());
 
 	CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-	
+
 	CD3DX12_DESCRIPTOR_RANGE srvRange;
 	CD3DX12_DESCRIPTOR_RANGE sampRange;
 	sampRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
@@ -102,9 +102,13 @@ bool TriangleModule::init()
 void TriangleModule::render()
 {
 
-	ID3D12GraphicsCommandList* commandList = app->getD3D12()->getCommandList();
-	UINT width = app->getD3D12()->getWidth();
-	UINT height = app->getD3D12()->getHeight();
+	D3D12Module* d3d12 = app->getD3D12();
+	ShaderDescModule* descriptors = app->getShaderDescModule();
+	SamplerModule* samplers = app->getSamplerModule();
+
+	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
+	UINT width = d3d12->getWidth();
+	UINT height = d3d12->getHeight();
 
 	commandList->SetPipelineState(pso.Get());
 	commandList->SetGraphicsRootSignature(rootSignature.Get());
@@ -118,10 +122,10 @@ void TriangleModule::render()
 	Matrix mvp = (model * view * proj).Transpose();
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
-	ID3D12DescriptorHeap* heaps[] = { app->getShaderDescModule()->GetHeap(), app->getSamplerModule()->GetHeap() };
+	ID3D12DescriptorHeap* heaps[] = { descriptors->GetHeap(), samplers->GetHeap() };
 	commandList->SetDescriptorHeaps(2, heaps);
-	commandList->SetGraphicsRootDescriptorTable(1, app->getShaderDescModule()->GetGPUHandle(srvSlot));
-	commandList->SetGraphicsRootDescriptorTable(2, app->getSamplerModule()->GetGPUHandle(samplerIndex));
+	commandList->SetGraphicsRootDescriptorTable(1, descriptors->GetGPUHandle(srvSlot));
+	commandList->SetGraphicsRootDescriptorTable(2, samplers->GetGPUHandle(samplerIndex));
 
 	D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
 	D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
