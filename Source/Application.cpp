@@ -6,6 +6,8 @@
 #include "EditorModule.h"
 #include "ResourceModule.h"
 #include "TriangleModule.h"
+#include "ShaderDescModule.h"
+#include "SamplerModule.h"
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
@@ -15,6 +17,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     modules.push_back(d3d12);
     resource = new ResourceModule();
     modules.push_back(resource);
+    shaderDesc = new ShaderDescModule();
+    modules.push_back(shaderDesc);
+	sampler = new SamplerModule();
+    modules.push_back(sampler);
     triangle = new TriangleModule();
     modules.push_back(triangle);
     modules.push_back(new EditorModule());

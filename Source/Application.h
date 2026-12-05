@@ -10,6 +10,8 @@ class Module;
 class ResourceModule;
 class TimerModule;
 class TriangleModule;
+class ShaderDescModule;
+class SamplerModule;
 class D3D12Module;
 
 class Application
@@ -26,8 +28,9 @@ public:
     ResourceModule* getResourceModule() const { return resource; }
     TimerModule* getTimerModule() const { return timer; }
     D3D12Module* getD3D12() const { return d3d12; }
-    TriangleModule* getName() const { return triangle; }            // public
-
+    TriangleModule* getTriangleModule() const { return triangle; }            
+    SamplerModule* getSamplerModule() const { return sampler   ; }
+    ShaderDescModule* getShaderDescModule() const { return shaderDesc; }
 
 
     float                       getFPS() const { return 1000.0f * float(MAX_FPS_TICKS) / tickSum; }
@@ -44,8 +47,8 @@ private:
     std::vector<Module*> modules;
 
     uint64_t  lastMilis = 0;
-    TickList  tickList;
-    uint64_t  tickIndex;
+    TickList  tickList = {};
+    uint64_t  tickIndex = 0;
     uint64_t  tickSum = 0;
     uint64_t  elapsedMilis = 0;
     bool      paused = false;
@@ -54,6 +57,8 @@ private:
     TimerModule* timer = nullptr;
     D3D12Module* d3d12 = nullptr;
     TriangleModule* triangle = nullptr;
+	ShaderDescModule* shaderDesc = nullptr;
+	SamplerModule* sampler = nullptr;
 };
 
 extern Application* app;

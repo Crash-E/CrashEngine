@@ -5,10 +5,13 @@
 #include "ResourceModule.h"
 #include "ReadData.h"
 #include "DebugDrawPass.h"
+#include "ShaderdescModule.h"
+#include "SamplerModule.h"
 
 struct Vertex
 {
-	float x, y, z;
+	Vector3 position;
+	Vector2 uv;
 };
 
 TriangleModule::TriangleModule()
@@ -23,12 +26,22 @@ bool TriangleModule::init()
 {
 	ID3D12Device5* device = app->getD3D12()->getDevice();
 
+	texture = app->getResourceModule()->CreateTextureFromFile(L"Assets/dog.dds");
+	srvSlot = app->getShaderDescModule()->CreateSRV(texture.Get());
+
 	CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
 	
-	CD3DX12_ROOT_PARAMETER rootParameter;
-	rootParameter.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+	CD3DX12_DESCRIPTOR_RANGE srvRange;
+	CD3DX12_DESCRIPTOR_RANGE sampRange;
+	sampRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
+	srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
 
-	rootSignatureDesc.Init(1, &rootParameter, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+	CD3DX12_ROOT_PARAMETER rootParameters[3] = {};
+	rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+	rootParameters[2].InitAsDescriptorTable(1, &sampRange, D3D12_SHADER_VISIBILITY_PIXEL);
+
+	rootSignatureDesc.Init(3, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
 	ComPtr<ID3DBlob> blob;
 	if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -37,11 +50,14 @@ bool TriangleModule::init()
 	if (FAILED(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature))))
 		return false;
 
-	Vertex vertices[3] =
+	Vertex vertices[6] =
 	{
-		{ -1.0f, -1.0f, 0.0f },
-		{ 0.0f,  1.0f, 0.0f },
-		{ 1.0f, -1.0f, 0.0f }
+		{ Vector3(-1.0f, -1.0f, 0.0f), Vector2(-0.2f,  1.2f) },
+		{ Vector3(-1.0f,  1.0f, 0.0f), Vector2(-0.2f, -0.2f) },
+		{ Vector3(1.0f,  1.0f, 0.0f), Vector2(1.2f, -0.2f) },
+		{ Vector3(-1.0f, -1.0f, 0.0f), Vector2(-0.2f,  1.2f) },
+		{ Vector3(1.0f,  1.0f, 0.0f), Vector2(1.2f, -0.2f) },
+		{ Vector3(1.0f, -1.0f, 0.0f), Vector2(1.2f,  1.2f) }
 	};
 
 	vertexBuffer = app->getResourceModule()->CreateDefaultBuffer(vertices, sizeof(vertices));
@@ -56,8 +72,8 @@ bool TriangleModule::init()
 
 	D3D12_INPUT_ELEMENT_DESC inputLayout[] =
 	{
-		{ "MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT,
-		  D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+		{ "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 	};
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};
@@ -102,6 +118,11 @@ void TriangleModule::render()
 	Matrix mvp = (model * view * proj).Transpose();
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
+	ID3D12DescriptorHeap* heaps[] = { app->getShaderDescModule()->GetHeap(), app->getSamplerModule()->GetHeap() };
+	commandList->SetDescriptorHeaps(2, heaps);
+	commandList->SetGraphicsRootDescriptorTable(1, app->getShaderDescModule()->GetGPUHandle(srvSlot));
+	commandList->SetGraphicsRootDescriptorTable(2, app->getSamplerModule()->GetGPUHandle(samplerIndex));
+
 	D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
 	D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
 	commandList->RSSetViewports(1, &viewport);
@@ -110,7 +131,7 @@ void TriangleModule::render()
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	commandList->IASetVertexBuffers(0, 1, &vbView);
 
-	commandList->DrawInstanced(3, 1, 0, 0);
+	commandList->DrawInstanced(6, 1, 0, 0);
 
 	dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
 	dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);

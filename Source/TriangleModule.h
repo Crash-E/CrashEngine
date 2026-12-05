@@ -14,10 +14,17 @@ public:
 	void render() override;
 	bool cleanUp() override;
 
+	int getSamplerIndex() const { return samplerIndex; }
+	void setSamplerIndex(int index) { samplerIndex = index; }
+
 private:
 	DebugDrawPass* debugDraw = nullptr;
 	ComPtr<ID3D12RootSignature> rootSignature;
 	ComPtr<ID3D12Resource> vertexBuffer;
 	D3D12_VERTEX_BUFFER_VIEW vbView = {};
 	ComPtr<ID3D12PipelineState> pso;
+	ComPtr<ID3D12Resource> texture;
+	UINT srvSlot = 0;
+	CD3DX12_ROOT_PARAMETER rootParameters[2] = {};
+	int samplerIndex = 0;
 };

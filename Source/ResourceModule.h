@@ -13,6 +13,7 @@ public:
 
 	ComPtr<ID3D12Resource> CreateUploadBuffer(const void* data, size_t size);
 	ComPtr<ID3D12Resource> CreateDefaultBuffer(const void* data, size_t size);
+	ComPtr<ID3D12Resource> CreateTextureFromFile(const std::wstring& filePath);
 
 private:
 

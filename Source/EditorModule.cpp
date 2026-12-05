@@ -3,6 +3,8 @@
 #include "Application.h"
 #include "TimerModule.h"
 #include "D3D12Module.h"
+#include "SamplerModule.h"
+#include "TriangleModule.h"
 
 void EditorModule::update(double dt)
 {
@@ -40,6 +42,12 @@ void EditorModule::update(double dt)
 		ImGui::Begin("Graphics", &showGraphics);
 		ImGui::ColorPicker4("Background", app->getD3D12()->getClearColor(),
 			ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_AlphaBar);
+
+		const char* samplerNames[] = { "Wrap + Bilinear", "Clamp + Bilinear", "Wrap + Point", "Clamp + Point" };
+
+		int index = app->getTriangleModule()->getSamplerIndex();
+		if (ImGui::Combo("Sampler", &index, samplerNames, IM_ARRAYSIZE(samplerNames)))
+			app->getTriangleModule()->setSamplerIndex(index);
 
 		ImGui::End();
 	}
