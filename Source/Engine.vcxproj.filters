@@ -47,6 +47,9 @@
     <ClCompile Include="Modules\ModuleInput.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
+    <ClCompile Include="Modules\CameraModule.cpp">
+      <Filter>Modules</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="3rdParty\imgui-1.89.8\backends\imgui_impl_win32.h" />
@@ -99,6 +102,9 @@
     </ClInclude>
     <ClInclude Include="Helpers\D3D12helpers.h">
       <Filter>Helpers</Filter>
+    </ClInclude>
+    <ClInclude Include="Modules\CameraModule.h">
+      <Filter>Modules</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -12,6 +12,7 @@ class TimerModule;
 class TriangleModule;
 class ShaderDescModule;
 class SamplerModule;
+class CameraModule;
 class D3D12Module;
 
 class Application
@@ -31,6 +32,7 @@ public:
 	TriangleModule* getTriangleModule() const { return triangle; }
 	SamplerModule* getSamplerModule() const { return sampler; }
 	ShaderDescModule* getShaderDescModule() const { return shaderDesc; }
+	CameraModule* getCameraModule() const { return camera; }
 
 
 	float                       getFPS() const { return 1000.0f * float(MAX_FPS_TICKS) / tickSum; }
@@ -59,6 +61,7 @@ private:
 	TriangleModule* triangle = nullptr;
 	ShaderDescModule* shaderDesc = nullptr;
 	SamplerModule* sampler = nullptr;
+	CameraModule* camera = nullptr;	
 };
 
 extern Application* app;

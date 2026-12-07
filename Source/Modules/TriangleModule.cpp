@@ -7,6 +7,7 @@
 #include "DebugDrawPass.h"
 #include "ShaderdescModule.h"
 #include "SamplerModule.h"
+#include "CameraModule.h"
 
 struct Vertex
 {
@@ -114,10 +115,9 @@ void TriangleModule::render()
 	commandList->SetGraphicsRootSignature(rootSignature.Get());
 	Matrix model = Matrix::Identity;
 
-	Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
-	float aspect = float(width) / float(height);
-
-	Matrix proj = Matrix::CreatePerspectiveFieldOfView(XM_PIDIV4, aspect, 0.1f, 1000.0f);
+	CameraModule* camera = app->getCameraModule();
+	Matrix view = camera->getViewMatrix();
+	Matrix proj = camera->getProjectionMatrix();
 
 	Matrix mvp = (model * view * proj).Transpose();
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);

@@ -189,6 +189,7 @@
     <ClInclude Include="ImGuiPass.h" />
     <ClInclude Include="Keyboard.h" />
     <ClInclude Include="Module.h" />
+    <ClInclude Include="Modules\CameraModule.h" />
     <ClInclude Include="Modules\D3D12Module.h" />
     <ClInclude Include="Modules\EditorModule.h" />
     <ClInclude Include="Modules\ModuleInput.h" />
@@ -286,6 +287,7 @@
     </ClCompile>
     <ClCompile Include="ImGuiPass.cpp" />
     <ClCompile Include="Keyboard.cpp" />
+    <ClCompile Include="Modules\CameraModule.cpp" />
     <ClCompile Include="Modules\D3D12Module.cpp" />
     <ClCompile Include="Modules\EditorModule.cpp" />
     <ClCompile Include="Modules\ModuleInput.cpp" />
