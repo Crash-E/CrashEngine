@@ -76,12 +76,12 @@ Keep the exe next to `QuadVS.cso`, `QuadPS.cso` and the `Assets` folder.
 
 ## Notes for the teachers
 
-- **Module architecture:** `Application` owns a list of modules (timer, input, renderer, resources, descriptors, samplers, camera, quad, editor). `init`, `update` and `render` run in order, and `cleanUp` runs in reverse.
-- **Editor panels:** any module can expose a panel by overriding `getName()` and `drawEditor()`. `EditorModule` collects them at startup and adds them to the View menu, so new modules get a panel without changes to the editor.
+- **Editor panels:** any module can expose a panel by overriding `getName()` and `drawEditor()`. `EditorModule` collects them at startup and adds them to the View menu, so a new module gets a panel without any change to the editor.
+- **Editor helpers:** `EditorHelpers.h` wraps ImGui tables into small helpers (`settingFloat`, `settingBool`, `settingVector3`, ...) so every panel has the same label / value layout.
 - **Requirement 5 is split across two panels:** the FPS is in **Timers**, and the grid / axis toggles and samplers are in **Quad**. Both open from the **View** menu.
-- **Quad UVs** go from -0.2 to 1.2, like the reference image, so the difference between wrap and clamp is visible at the edges.
-- **Textures** load from `Assets/` relative to the exe. Uncompressed textures without mipmaps get them generated with DirectXTex.
-- **Debug builds** enable the D3D12 debug layer and break on warnings. On exit, `ReportLiveObjects` reports no live D3D12 / DXGI objects.
+- **Focus and orbit** use the quad's position, and the focus distance scales with the quad's size, so they still frame it after it's moved or scaled.
+- **Camera pitch** is clamped to ±89° so the view never flips.
+- **Textures** can be swapped at runtime by file name, from `Assets/` next to the exe.
 
 ## Building from source
 
