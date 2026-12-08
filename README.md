@@ -2,7 +2,7 @@
 
 A C++ / DirectX 12 engine built for the engine programming course of the **Master in Advanced Programming for AAA Video Games** at UPC School.
 
-![Editor](https://raw.githubusercontent.com/Crash-E/CrashEngine/master/Docs/editor.png)
+![Editor](Docs/editor.png)
 
 ## Download
 
@@ -56,7 +56,7 @@ Keep `Engine.exe` next to `QuadVS.cso`, `QuadPS.cso` and the `Assets` folder.
 - Windowed, borderless and fullscreen modes
 - Resolution presets and custom size
 
-![Texture](https://raw.githubusercontent.com/Crash-E/CrashEngine/master/Docs/texture.png)
+![Texture](Docs/texture.png)
 
 ## Controls
 
@@ -90,7 +90,7 @@ All panels open from the top menu bar.
 
 **Loading a texture:** put the file in `Assets/`, type its name in Quad → Texture → File, and press Enter or **Load**.
 
-![Camera](https://raw.githubusercontent.com/Crash-E/CrashEngine/master/Docs/camera.png)
+![Camera](Docs/camera.png)
 
 ## Building from source
 
