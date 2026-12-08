@@ -196,7 +196,7 @@
     <ClInclude Include="Modules\ModuleInput.h" />
     <ClInclude Include="Modules\ResourceModule.h" />
     <ClInclude Include="Modules\SamplerModule.h" />
-    <ClInclude Include="Modules\ShaderdescModule.h" />
+    <ClInclude Include="Modules\ShaderDescModule.h" />
     <ClInclude Include="Modules\TimerModule.h" />
     <ClInclude Include="Modules\TriangleModule.h" />
     <ClInclude Include="Mouse.h" />

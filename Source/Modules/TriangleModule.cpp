@@ -8,6 +8,7 @@
 #include "ShaderdescModule.h"
 #include "SamplerModule.h"
 #include "CameraModule.h"
+#include <filesystem>
 
 struct Vertex
 {
@@ -27,8 +28,9 @@ bool TriangleModule::init()
 {
 	device = app->getD3D12()->getDevice();
 
-	texture = app->getResourceModule()->CreateTextureFromFile(L"Assets/dog.dds");
-	srvSlot = app->getShaderDescModule()->CreateSRV(texture.Get());
+	srvSlot = app->getShaderDescModule()->AllocateDescriptor();    
+	if (!loadTexture(textureName))
+		return false;
 
 	CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
 
@@ -37,12 +39,15 @@ bool TriangleModule::init()
 	sampRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
 	srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
 
-	CD3DX12_ROOT_PARAMETER rootParameters[3] = {};
+	CD3DX12_ROOT_PARAMETER rootParameters[5] = {};
 	rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
 	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
 	rootParameters[2].InitAsDescriptorTable(1, &sampRange, D3D12_SHADER_VISIBILITY_PIXEL);
+	rootParameters[3].InitAsConstants(4, 1, 0, D3D12_SHADER_VISIBILITY_VERTEX);  
+	rootParameters[4].InitAsConstants(4, 2, 0, D3D12_SHADER_VISIBILITY_PIXEL);    
 
-	rootSignatureDesc.Init(3, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+
+	rootSignatureDesc.Init(5, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
 	ComPtr<ID3DBlob> blob;
 	if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -122,10 +127,14 @@ void TriangleModule::render()
 	Matrix mvp = (model * view * proj).Transpose();
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
+	float uvTransform[4] = { uvTiling.x, uvTiling.y, uvOffset.x, uvOffset.y };
+
 	ID3D12DescriptorHeap* heaps[] = { descriptors->GetHeap(), samplers->GetHeap() };
 	commandList->SetDescriptorHeaps(2, heaps);
 	commandList->SetGraphicsRootDescriptorTable(1, descriptors->GetGPUHandle(srvSlot));
 	commandList->SetGraphicsRootDescriptorTable(2, samplers->GetGPUHandle(samplerIndex));
+	commandList->SetGraphicsRoot32BitConstants(3, 4, uvTransform, 0);
+	commandList->SetGraphicsRoot32BitConstants(4, 4, &tint, 0);
 
 	D3D12_VIEWPORT viewport{ 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
 	D3D12_RECT scissor{ 0, 0, LONG(width), LONG(height) };
@@ -156,6 +165,28 @@ Matrix TriangleModule::getModelMatrix() const
 	return scale * rotation * translation;
 }
 
+bool TriangleModule::loadTexture(const char* fileName)
+{
+	std::filesystem::path path = std::filesystem::path("Assets") / fileName;
+
+	if (!std::filesystem::exists(path))
+	{
+		LOG("Texture not found: %s\n", path.string().c_str());
+		return false;
+	}
+
+	app->getD3D12()->flush();
+
+	ComPtr<ID3D12Resource> newTexture = app->getResourceModule()->CreateTextureFromFile(path.wstring());
+	if (!newTexture)
+		return false;                        
+
+	texture = newTexture;
+	device->CreateShaderResourceView(texture.Get(), nullptr, app->getShaderDescModule()->GetCPUHandle(srvSlot));
+	texturePath = path.wstring();
+	return true;
+}
+
 bool TriangleModule::cleanUp()
 {
 	app->getD3D12()->flush();
@@ -168,7 +199,20 @@ void TriangleModule::drawEditor()
 {
 	if (ImGui::CollapsingHeader("Texture", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("texture"))
 	{
+		settingLabel("File");
+		if (ImGui::InputText("##file", textureName, sizeof(textureName), ImGuiInputTextFlags_EnterReturnsTrue))
+			loadTexture(textureName);
+
+		settingLabel("");
+		if (ImGui::Button("Load"))
+			loadTexture(textureName);
+		ImGui::SameLine();
+		if (ImGui::Button("Dog")) { strcpy_s(textureName, "dog.dds");  loadTexture(textureName); }
+		ImGui::SameLine();
+		if (ImGui::Button("Test")) { strcpy_s(textureName, "test.jpg"); loadTexture(textureName); }
+
 		D3D12_RESOURCE_DESC desc = texture->GetDesc();
+		settingText("Loaded", "%ls", texturePath.c_str());
 		settingText("Size", "%llu x %u", desc.Width, desc.Height);
 		settingText("Mips", "%u", desc.MipLevels);
 
@@ -177,14 +221,6 @@ void TriangleModule::drawEditor()
 		ImGui::Combo("##sampler", &samplerIndex, samplerNames, IM_ARRAYSIZE(samplerNames));
 		ImGui::EndTable();
 	}
-
-	if (ImGui::CollapsingHeader("Debug draw", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("debug"))
-	{
-		settingBool("Grid", showGrid);
-		settingBool("Axis", showAxis);
-		ImGui::EndTable();
-	}
-
 	if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("transform"))
 	{
 		settingVector3("Position", quadPosition);
@@ -198,5 +234,30 @@ void TriangleModule::drawEditor()
 			quadRotation = Vector3::Zero;
 			quadScale = Vector3::One;
 		}
+	}
+	if (ImGui::CollapsingHeader("Material", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("material"))
+	{
+		settingLabel("Tint");
+		ImGui::ColorEdit4("##tint", &tint.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+
+		settingLabel("Tiling");
+		ImGui::InputFloat2("##tiling", &uvTiling.x, "%.2f");
+
+		settingLabel("Offset");
+		ImGui::InputFloat2("##offset", &uvOffset.x, "%.2f");
+		ImGui::EndTable();
+
+		if (ImGui::Button("Reset material"))
+		{
+			tint = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+			uvTiling = Vector2(1.0f, 1.0f);
+			uvOffset = Vector2(0.0f, 0.0f);
+		}
+	}
+	if (ImGui::CollapsingHeader("Debug draw", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("debug"))
+	{
+		settingBool("Grid", showGrid);
+		settingBool("Axis", showAxis);
+		ImGui::EndTable();
 	}
 }

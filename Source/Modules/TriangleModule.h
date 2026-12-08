@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Module.h"
+#include <string>
 
 class DebugDrawPass;
 
@@ -44,4 +45,12 @@ private:
 	Vector3 quadRotation = Vector3::Zero;
 	Vector3 quadScale = Vector3::One;
 	Matrix getModelMatrix() const;
+	std::wstring texturePath;                 
+	char textureName[128] = "dog.dds";        
+
+	bool loadTexture(const char* fileName);
+
+	Vector4 tint = Vector4(1.0f, 1.0f, 1.0f, 1.0f);    // white = unchanged
+	Vector2 uvTiling = Vector2(1.0f, 1.0f);             // 1 = image once
+	Vector2 uvOffset = Vector2(0.0f, 0.0f);
 };

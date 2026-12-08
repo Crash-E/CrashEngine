@@ -82,7 +82,7 @@
     <ClInclude Include="Modules\SamplerModule.h">
       <Filter>Modules</Filter>
     </ClInclude>
-    <ClInclude Include="Modules\ShaderdescModule.h">
+    <ClInclude Include="Modules\ShaderDescModule.h">
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Modules\D3D12Module.h">
