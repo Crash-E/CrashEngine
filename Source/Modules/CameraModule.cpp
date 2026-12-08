@@ -6,7 +6,7 @@
 #include "ModuleInput.h"
 #include "Keyboard.h"
 #include "Mouse.h" 
-#include "TriangleModule.h"
+#include "QuadModule.h"
 
 CameraModule::CameraModule()
 {
@@ -30,7 +30,7 @@ void CameraModule::update(double dt)
 	if (wheelDelta != 0 && !ImGui::GetIO().WantCaptureMouse)
 		position += front * (wheelDelta / 120.0f) * settings.zoomSpeed;
 
-	TriangleModule* quad = app->getTriangleModule();
+	QuadModule* quad = app->getQuadModule();
 	if (keys.F && !wasFDown && !ImGui::GetIO().WantCaptureKeyboard)
 		focus(quad->getQuadPosition(), quad->getQuadRadius());
 	wasFDown = keys.F;
@@ -77,7 +77,6 @@ void CameraModule::update(double dt)
 	float step = settings.moveSpeed * realDt;
 	if (keys.LeftShift || keys.RightShift)
 		step *= settings.shiftMultiplier;
-	float turn = settings.rotateSpeed * realDt;
 
 	Vector3 right = front.Cross(up);
 	right.Normalize();
@@ -205,10 +204,10 @@ void CameraModule::drawEditor()
 
 	if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("transform"))
 	{
-		settingLabel("Position");
 		settingVector3("Position", position);
+		ImGui::EndTable();
 
-		TriangleModule* quad = app->getTriangleModule();
+		QuadModule* quad = app->getQuadModule();
 		if (ImGui::Button("Focus on quad"))
 			focus(quad->getQuadPosition(), quad->getQuadRadius());
 		ImGui::SameLine();

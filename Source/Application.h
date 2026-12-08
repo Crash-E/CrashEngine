@@ -8,7 +8,7 @@
 class Module;
 class ResourceModule;
 class TimerModule;
-class TriangleModule;
+class QuadModule;
 class ShaderDescModule;
 class SamplerModule;
 class CameraModule;
@@ -28,7 +28,7 @@ public:
 	ResourceModule* getResourceModule() const { return resource; }
 	TimerModule* getTimerModule() const { return timer; }
 	D3D12Module* getD3D12() const { return d3d12; }
-	TriangleModule* getTriangleModule() const { return triangle; }
+	QuadModule* getQuadModule() const { return quad; }
 	SamplerModule* getSamplerModule() const { return sampler; }
 	ShaderDescModule* getShaderDescModule() const { return shaderDesc; }
 	CameraModule* getCameraModule() const { return camera; }
@@ -48,7 +48,7 @@ private:
 	ResourceModule* resource = nullptr;
 	TimerModule* timer = nullptr;
 	D3D12Module* d3d12 = nullptr;
-	TriangleModule* triangle = nullptr;
+	QuadModule* quad = nullptr;
 	ShaderDescModule* shaderDesc = nullptr;
 	SamplerModule* sampler = nullptr;
 	CameraModule* camera = nullptr;	

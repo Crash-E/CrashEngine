@@ -26,9 +26,9 @@ UINT ShaderDescModule::AllocateDescriptor()
 	UINT slot = nextFreeSlot;
 	nextFreeSlot++;
 	return slot;
-}	
+}
 
-UINT ShaderDescModule::CreateSRV(ID3D12Resource* resource) 
+UINT ShaderDescModule::CreateSRV(ID3D12Resource* resource)
 {
 
 	UINT slot = AllocateDescriptor();

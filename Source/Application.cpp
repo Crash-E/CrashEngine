@@ -5,46 +5,46 @@
 #include "TimerModule.h"
 #include "EditorModule.h"
 #include "ResourceModule.h"
-#include "TriangleModule.h"
+#include "QuadModule.h"
 #include "ShaderDescModule.h"
 #include "SamplerModule.h"
 #include "CameraModule.h"
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
-    timer = new TimerModule();
-    modules.push_back(timer);
-    d3d12 = new D3D12Module((HWND)hWnd);
-    modules.push_back(d3d12);
-    resource = new ResourceModule();
-    modules.push_back(resource);
-    shaderDesc = new ShaderDescModule();
-    modules.push_back(shaderDesc);
+	timer = new TimerModule();
+	modules.push_back(timer);
+	d3d12 = new D3D12Module((HWND)hWnd);
+	modules.push_back(d3d12);
+	resource = new ResourceModule();
+	modules.push_back(resource);
+	shaderDesc = new ShaderDescModule();
+	modules.push_back(shaderDesc);
 	sampler = new SamplerModule();
-    modules.push_back(sampler);
-    triangle = new TriangleModule();
-    modules.push_back(triangle);
+	modules.push_back(sampler);
+	quad = new QuadModule();
+	modules.push_back(quad);
 	camera = new CameraModule();
 	modules.push_back(camera);
-    modules.push_back(new EditorModule());
-    modules.push_back(new ModuleInput((HWND)hWnd));
+	modules.push_back(new EditorModule());
+	modules.push_back(new ModuleInput((HWND)hWnd));
 }
 
 Application::~Application()
 {
-    cleanUp();
+	cleanUp();
 
-	for(auto it = modules.rbegin(); it != modules.rend(); ++it)
-    {
-        delete *it;
-    }
+	for (auto it = modules.rbegin(); it != modules.rend(); ++it)
+	{
+		delete* it;
+	}
 }
- 
+
 bool Application::init()
 {
 	bool ret = true;
 
-	for(auto it = modules.begin(); it != modules.end() && ret; ++it)
+	for (auto it = modules.begin(); it != modules.end() && ret; ++it)
 		ret = (*it)->init();
 
 	return ret;
@@ -52,28 +52,28 @@ bool Application::init()
 
 void Application::update()
 {
-    if (!app->paused)
-    {
-        for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->update(timer->getGameDt());
+	if (!app->paused)
+	{
+		for (auto it = modules.begin(); it != modules.end(); ++it)
+			(*it)->update(timer->getGameDt());
 
-        for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->preRender();
+		for (auto it = modules.begin(); it != modules.end(); ++it)
+			(*it)->preRender();
 
-        for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->render();
+		for (auto it = modules.begin(); it != modules.end(); ++it)
+			(*it)->render();
 
-        for (auto it = modules.begin(); it != modules.end(); ++it)
-            (*it)->postRender();
-        timer->limitFrame();
-    }
+		for (auto it = modules.begin(); it != modules.end(); ++it)
+			(*it)->postRender();
+		timer->limitFrame();
+	}
 }
 
 bool Application::cleanUp()
 {
 	bool ret = true;
 
-	for(auto it = modules.rbegin(); it != modules.rend() && ret; ++it)
+	for (auto it = modules.rbegin(); it != modules.rend() && ret; ++it)
 		ret = (*it)->cleanUp();
 
 	return ret;

@@ -15,8 +15,6 @@ struct CameraSettings
 	bool invertY = false;
 };
 
-
-
 class CameraModule : public Module
 {
 public:
@@ -28,6 +26,9 @@ public:
 	Matrix getViewMatrix() const;
 	Matrix getProjectionMatrix() const;
 
+	void focus(const Vector3& center, float radius);
+	void resetView();
+
 	const char* getName() const override { return "Camera"; }
 	void drawEditor() override;
 
@@ -35,21 +36,19 @@ private:
 	float addPitch(float angle);
 	void rotate(const Vector3& axis, float angle);
 	void orbit(int dx, int dy, const Vector3& pivot);
-	void focus(const Vector3& center, float radius);
+	void rebuildUp();
 
-	bool wasFDown = false;
-	bool wasDragging = false;
+	CameraSettings settings;
 
 	Vector3 position = Vector3(0.0f, 10.0f, 10.0f);
 	Vector3 front = Vector3(0.0f, -1.0f, -1.0f);
 	Vector3 up = Vector3::Up;
 	float aspect = 16.0f / 9.0f;
+
+	bool wasFDown = false;
+	bool wasDragging = false;
+
 	int lastMouseX = 0;
 	int lastMouseY = 0;
 	int lastWheel = 0;
-
-	CameraSettings settings;
-
-	void resetView();
-	void rebuildUp();
 };

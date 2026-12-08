@@ -5,11 +5,11 @@
 
 class DebugDrawPass;
 
-class TriangleModule : public Module
+class QuadModule : public Module
 {
 public:
-	TriangleModule();
-	~TriangleModule();
+	QuadModule();
+	~QuadModule();
 
 	bool init() override;
 	void render() override;
@@ -26,31 +26,33 @@ public:
 	void drawEditor() override;
 
 private:
-
 	ID3D12Device5* device = nullptr;
-	DebugDrawPass* debugDraw = nullptr;
+
+	Matrix getModelMatrix() const;
+	bool loadTexture(const char* fileName);
+
+	ComPtr<ID3D12PipelineState> pso;
 	ComPtr<ID3D12RootSignature> rootSignature;
+
 	ComPtr<ID3D12Resource> vertexBuffer;
 	D3D12_VERTEX_BUFFER_VIEW vbView = {};
-	ComPtr<ID3D12PipelineState> pso;
+
+	std::wstring texturePath;
 	ComPtr<ID3D12Resource> texture;
 	UINT srvSlot = 0;
-	CD3DX12_ROOT_PARAMETER rootParameters[2] = {};
+	char textureName[128] = "dog.dds";
 	int samplerIndex = 0;
+
+	Vector4 tint = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+	Vector2 uvTiling = Vector2(1.0f, 1.0f);
+	Vector2 uvOffset = Vector2(0.0f, 0.0f);
+
+	Vector3 quadRotation = Vector3::Zero;
+	Vector3 quadScale = Vector3::One;
 	Vector3 quadPosition = Vector3::Zero;
 	float quadRadius = 1.4142f;
 
 	bool showGrid = true;
 	bool showAxis = true;
-	Vector3 quadRotation = Vector3::Zero;
-	Vector3 quadScale = Vector3::One;
-	Matrix getModelMatrix() const;
-	std::wstring texturePath;                 
-	char textureName[128] = "dog.dds";        
-
-	bool loadTexture(const char* fileName);
-
-	Vector4 tint = Vector4(1.0f, 1.0f, 1.0f, 1.0f);    // white = unchanged
-	Vector2 uvTiling = Vector2(1.0f, 1.0f);             // 1 = image once
-	Vector2 uvOffset = Vector2(0.0f, 0.0f);
+	std::unique_ptr<DebugDrawPass> debugDraw;
 };

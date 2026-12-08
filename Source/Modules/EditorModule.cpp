@@ -31,7 +31,6 @@ void EditorModule::update(double dt)
 			window.draw();
 		ImGui::End();
 	}
-
 }
 
 void EditorModule::drawMenuBar()
@@ -67,36 +66,6 @@ void EditorModule::drawConsoleWindow()
 		ImGui::TextUnformatted(line.c_str());
 }
 
-void EditorModule::drawHardwareWindow()
-{
-	SYSTEM_INFO sysInfo;
-	GetSystemInfo(&sysInfo);
-
-	MEMORYSTATUSEX mem = {};
-	mem.dwLength = sizeof(mem);
-	GlobalMemoryStatusEx(&mem);
-
-	ImGui::Text("CPU cores: %u", sysInfo.dwNumberOfProcessors);
-	ImGui::Text("System RAM: %.1f GB", mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0));
-	ImGui::Text("RAM in use: %u%%", mem.dwMemoryLoad);
-
-	ImGui::Separator();
-
-	IDXGIAdapter4* adapter = app->getD3D12()->getAdapter();
-
-	DXGI_ADAPTER_DESC1 desc = {};
-	adapter->GetDesc1(&desc);
-
-	DXGI_QUERY_VIDEO_MEMORY_INFO memInfo = {};
-	adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memInfo);
-
-	const double MB = 1024.0 * 1024.0;
-	ImGui::Text("GPU: %ls", desc.Description);
-	ImGui::Text("VRAM total: %.0f MB", desc.DedicatedVideoMemory / MB);
-	ImGui::Text("VRAM budget: %.0f MB", memInfo.Budget / MB);
-	ImGui::Text("VRAM in use: %.1f MB", memInfo.CurrentUsage / MB);
-}
-
 void EditorModule::drawWindowOptionsWindow()
 {
 	if (ImGui::CollapsingHeader("Mode", ImGuiTreeNodeFlags_DefaultOpen))
@@ -129,16 +98,49 @@ void EditorModule::drawWindowOptionsWindow()
 	}
 }
 
+void EditorModule::drawHardwareWindow()
+{
+	SYSTEM_INFO sysInfo;
+	GetSystemInfo(&sysInfo);
+
+	MEMORYSTATUSEX mem = {};
+	mem.dwLength = sizeof(mem);
+	GlobalMemoryStatusEx(&mem);
+
+	ImGui::Text("CPU cores: %u", sysInfo.dwNumberOfProcessors);
+	ImGui::Text("System RAM: %.1f GB", mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0));
+	ImGui::Text("RAM in use: %u%%", mem.dwMemoryLoad);
+
+	ImGui::Separator();
+
+	IDXGIAdapter4* adapter = app->getD3D12()->getAdapter();
+
+	DXGI_ADAPTER_DESC1 desc = {};
+	adapter->GetDesc1(&desc);
+
+	DXGI_QUERY_VIDEO_MEMORY_INFO memInfo = {};
+	adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memInfo);
+
+	const double MB = 1024.0 * 1024.0;
+	ImGui::Text("GPU: %ls", desc.Description);
+	ImGui::Text("VRAM total: %.0f MB", desc.DedicatedVideoMemory / MB);
+	ImGui::Text("VRAM budget: %.0f MB", memInfo.Budget / MB);
+	ImGui::Text("VRAM in use: %.1f MB", memInfo.CurrentUsage / MB);
+}
+
 void EditorModule::drawAboutWindow()
 {
 	ImGui::Text("Crash Engine");
 	ImGui::Text("Author: Walid Nakad");
-	ImGui::Text("C++ engine made with DirectX");
+	ImGui::Text("C++ engine made with DirectX 12");
 	ImGui::Separator();
 
 	ImGui::Text("Libraries:");
-	ImGui::Text("	ImGui %s", IMGUI_VERSION);
-	ImGui::Text("	DirectX12");
+	ImGui::Text("	Dear ImGui %s", IMGUI_VERSION);
+	ImGui::Text("	DirectXTex");
+	ImGui::Text("	DirectX Tool Kit");
+	ImGui::Text("	debug-draw");
+	ImGui::Text("	WinPixEventRuntime");
 	ImGui::Separator();
 
 	ImGui::Text("License: MIT");

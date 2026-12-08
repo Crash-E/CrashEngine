@@ -2,7 +2,6 @@
 #include "D3D12Module.h"
 #include "ImGuiPass.h"
 
-
 D3D12Module::D3D12Module(HWND hwnd)
 {
 	hWnd = hwnd;
@@ -14,21 +13,20 @@ D3D12Module::~D3D12Module()
 
 bool D3D12Module::init()
 {
-
 #if defined(_DEBUG)
 	ComPtr<ID3D12Debug> debugInterface;
 	D3D12GetDebugInterface(IID_PPV_ARGS(&debugInterface));
 	debugInterface->EnableDebugLayer();
-#endif
 
-#if defined(_DEBUG)
-	CreateDXGIFactory2(DXGI_CREATE_FACTORY_DEBUG, IID_PPV_ARGS(&factory));
+	if (FAILED(CreateDXGIFactory2(DXGI_CREATE_FACTORY_DEBUG, IID_PPV_ARGS(&factory))))
+		return false;
 #else
-	CreateDXGIFactory2(0, IID_PPV_ARGS(&factory));
+	if (FAILED(CreateDXGIFactory2(0, IID_PPV_ARGS(&factory))))
+		return false;
 #endif
 
-	factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter));
-
+	if (FAILED(factory->EnumAdapterByGpuPreference(0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))))
+		return false;
 
 	HRESULT hr = D3D12CreateDevice(adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device));
 	if (FAILED(hr))
@@ -46,7 +44,8 @@ bool D3D12Module::init()
 	queueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
 	queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
 	queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
-	device->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&queue));
+	if (FAILED(device->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&queue))))
+		return false;
 
 	RECT rect;
 	GetClientRect(hWnd, &rect);
@@ -81,15 +80,18 @@ bool D3D12Module::init()
 
 	for (UINT i = 0; i < BUFFER_COUNT; ++i)
 	{
-		device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&allocators[i]));
+		if (FAILED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&allocators[i]))))
+			return false;
 	}
 
-	device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&commandList));
+	if (FAILED(device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&commandList))))
+		return false;
 
-	device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence));
+	if (FAILED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence))))
+		return false;
 	fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
-	imguiPass = new ImGuiPass(device.Get(), hWnd);
+	imguiPass = std::make_unique<ImGuiPass>(device.Get(), hWnd);
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
 	return true;
@@ -99,17 +101,6 @@ void D3D12Module::update(double dt)
 {
 	imguiPass->startFrame();
 }
-
-
-bool D3D12Module::cleanUp()
-{
-	flush();
-	delete imguiPass;
-	CloseHandle(fenceEvent);
-
-	return true;
-}
-
 
 void D3D12Module::preRender()
 {
@@ -138,7 +129,6 @@ void D3D12Module::preRender()
 
 void D3D12Module::postRender()
 {
-
 	D3D12_CPU_DESCRIPTOR_HANDLE rtv = getCPUHandle(rtvHeap.Get(), currentIndex, rtvDescriptorSize);
 	commandList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
 
@@ -157,6 +147,27 @@ void D3D12Module::postRender()
 	queue->Signal(fence.Get(), fenceValue);
 
 	fenceValues[currentIndex] = fenceValue;
+}
+
+bool D3D12Module::cleanUp()
+{
+	flush();
+	imguiPass.reset();
+	CloseHandle(fenceEvent);
+
+	return true;
+}
+
+void D3D12Module::createRenderTargets()
+{
+	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(rtvHeap->GetCPUDescriptorHandleForHeapStart());
+
+	for (UINT i = 0; i < BUFFER_COUNT; ++i)
+	{
+		swapChain->GetBuffer(i, IID_PPV_ARGS(&backBuffers[i]));
+		device->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtvHandle);
+		rtvHandle.Offset(1, rtvDescriptorSize);
+	}
 }
 
 void D3D12Module::createDepthBuffer()
@@ -188,18 +199,6 @@ void D3D12Module::flush()
 	}
 }
 
-void D3D12Module::createRenderTargets()
-{
-	CD3DX12_CPU_DESCRIPTOR_HANDLE rtvHandle(rtvHeap->GetCPUDescriptorHandleForHeapStart());
-
-	for (UINT i = 0; i < BUFFER_COUNT; ++i)
-	{
-		swapChain->GetBuffer(i, IID_PPV_ARGS(&backBuffers[i]));
-		device->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtvHandle);
-		rtvHandle.Offset(1, rtvDescriptorSize);
-	}
-}
-
 void D3D12Module::resize(UINT width, UINT height)
 {
 	if (width == 0 || height == 0)
@@ -216,7 +215,6 @@ void D3D12Module::resize(UINT width, UINT height)
 
 	depthBuffer.Reset();
 	createDepthBuffer();
-
 }
 
 void D3D12Module::drawEditor()

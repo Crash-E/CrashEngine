@@ -1,10 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <FxCompile Include="TrianglePS.hlsl" />
-    <FxCompile Include="TriangleVS.hlsl" />
-  </ItemGroup>
-  <ItemGroup>
     <ClCompile Include="3rdParty\imgui-docking\backends\imgui_impl_dx12.cpp" />
     <ClCompile Include="3rdParty\imgui-docking\backends\imgui_impl_win32.cpp" />
     <ClCompile Include="3rdParty\imgui-docking\imgui.cpp" />
@@ -35,7 +31,7 @@
     <ClCompile Include="Modules\D3D12Module.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
-    <ClCompile Include="Modules\TriangleModule.cpp">
+    <ClCompile Include="Modules\QuadModule.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
     <ClCompile Include="Modules\EditorModule.cpp">
@@ -52,14 +48,12 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="3rdParty\imgui-1.89.8\backends\imgui_impl_win32.h" />
     <ClInclude Include="3rdParty\imgui-docking\backends\imgui_impl_dx12.h" />
     <ClInclude Include="3rdParty\imgui-docking\backends\imgui_impl_win32.h" />
     <ClInclude Include="3rdParty\imgui-docking\imgui.h" />
     <ClInclude Include="3rdParty\imgui-docking\imgui_internal.h" />
     <ClInclude Include="3rdParty\ImGuizmo\ImGuizmo.h" />
     <ClInclude Include="Application.h" />
-    <ClInclude Include="D3D12helpers.h" />
     <ClInclude Include="DebugDrawPass.h" />
     <ClInclude Include="debug_draw.hpp" />
     <ClInclude Include="Engine.h" />
@@ -88,7 +82,7 @@
     <ClInclude Include="Modules\D3D12Module.h">
       <Filter>Modules</Filter>
     </ClInclude>
-    <ClInclude Include="Modules\TriangleModule.h">
+    <ClInclude Include="Modules\QuadModule.h">
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Modules\EditorModule.h">
@@ -106,7 +100,7 @@
     <ClInclude Include="Modules\CameraModule.h">
       <Filter>Modules</Filter>
     </ClInclude>
-    <ClInclude Include="EditorHelpers.h">
+    <ClInclude Include="Helpers\EditorHelpers.h">
       <Filter>Helpers</Filter>
     </ClInclude>
   </ItemGroup>
@@ -127,5 +121,16 @@
     <Filter Include="Helpers">
       <UniqueIdentifier>{fbbddeb3-8606-4963-a453-882742f3b428}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shaders">
+      <UniqueIdentifier>{3543f15a-56a2-422b-aa24-d8411744c6c8}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="Shaders\QuadPS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="Shaders\QuadVS.hlsl">
+      <Filter>Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

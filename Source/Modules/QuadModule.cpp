@@ -1,11 +1,11 @@
 #include "Globals.h"
-#include "TriangleModule.h"
+#include "QuadModule.h"
 #include "Application.h"
 #include "D3D12Module.h"
 #include "ResourceModule.h"
 #include "ReadData.h"
 #include "DebugDrawPass.h"
-#include "ShaderdescModule.h"
+#include "ShaderDescModule.h"
 #include "SamplerModule.h"
 #include "CameraModule.h"
 #include <filesystem>
@@ -16,19 +16,19 @@ struct Vertex
 	Vector2 uv;
 };
 
-TriangleModule::TriangleModule()
+QuadModule::QuadModule()
 {
 }
 
-TriangleModule::~TriangleModule()
+QuadModule::~QuadModule()
 {
 }
 
-bool TriangleModule::init()
+bool QuadModule::init()
 {
 	device = app->getD3D12()->getDevice();
 
-	srvSlot = app->getShaderDescModule()->AllocateDescriptor();    
+	srvSlot = app->getShaderDescModule()->AllocateDescriptor();
 	if (!loadTexture(textureName))
 		return false;
 
@@ -43,9 +43,8 @@ bool TriangleModule::init()
 	rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
 	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
 	rootParameters[2].InitAsDescriptorTable(1, &sampRange, D3D12_SHADER_VISIBILITY_PIXEL);
-	rootParameters[3].InitAsConstants(4, 1, 0, D3D12_SHADER_VISIBILITY_VERTEX);  
-	rootParameters[4].InitAsConstants(4, 2, 0, D3D12_SHADER_VISIBILITY_PIXEL);    
-
+	rootParameters[3].InitAsConstants(4, 1, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+	rootParameters[4].InitAsConstants(4, 2, 0, D3D12_SHADER_VISIBILITY_PIXEL);
 
 	rootSignatureDesc.Init(5, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
@@ -67,14 +66,15 @@ bool TriangleModule::init()
 	};
 
 	vertexBuffer = app->getResourceModule()->CreateDefaultBuffer(vertices, sizeof(vertices));
+	if (!vertexBuffer)
+		return false;
 
 	vbView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
 	vbView.SizeInBytes = sizeof(vertices);
 	vbView.StrideInBytes = sizeof(Vertex);
 
-
-	auto dataVS = DX::ReadData(L"TriangleVS.cso");
-	auto dataPS = DX::ReadData(L"TrianglePS.cso");
+	auto dataVS = DX::ReadData(L"QuadVS.cso");
+	auto dataPS = DX::ReadData(L"QuadPS.cso");
 
 	D3D12_INPUT_ELEMENT_DESC inputLayout[] =
 	{
@@ -100,14 +100,13 @@ bool TriangleModule::init()
 	if (FAILED(device->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso))))
 		return false;
 
-	debugDraw = new DebugDrawPass(device, app->getD3D12()->getQueue());
+	debugDraw = std::make_unique<DebugDrawPass>(device, app->getD3D12()->getQueue());
 
 	return true;
 }
 
-void TriangleModule::render()
+void QuadModule::render()
 {
-
 	D3D12Module* d3d12 = app->getD3D12();
 	ShaderDescModule* descriptors = app->getShaderDescModule();
 	SamplerModule* samplers = app->getSamplerModule();
@@ -150,22 +149,28 @@ void TriangleModule::render()
 	if (showAxis) dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
 
 	debugDraw->record(commandList, width, height, view, proj);
-
 }
 
-Matrix TriangleModule::getModelMatrix() const
+bool QuadModule::cleanUp()
+{
+	app->getD3D12()->flush();
+	debugDraw.reset();
+	return true;
+}
+
+Matrix QuadModule::getModelMatrix() const
 {
 	Matrix scale = Matrix::CreateScale(quadScale);
 	Matrix rotation = Matrix::CreateFromYawPitchRoll(
-		XMConvertToRadians(quadRotation.y),    
-		XMConvertToRadians(quadRotation.x),     
-		XMConvertToRadians(quadRotation.z));    
+		XMConvertToRadians(quadRotation.y),
+		XMConvertToRadians(quadRotation.x),
+		XMConvertToRadians(quadRotation.z));
 	Matrix translation = Matrix::CreateTranslation(quadPosition);
 
 	return scale * rotation * translation;
 }
 
-bool TriangleModule::loadTexture(const char* fileName)
+bool QuadModule::loadTexture(const char* fileName)
 {
 	std::filesystem::path path = std::filesystem::path("Assets") / fileName;
 
@@ -179,7 +184,7 @@ bool TriangleModule::loadTexture(const char* fileName)
 
 	ComPtr<ID3D12Resource> newTexture = app->getResourceModule()->CreateTextureFromFile(path.wstring());
 	if (!newTexture)
-		return false;                        
+		return false;
 
 	texture = newTexture;
 	device->CreateShaderResourceView(texture.Get(), nullptr, app->getShaderDescModule()->GetCPUHandle(srvSlot));
@@ -187,15 +192,7 @@ bool TriangleModule::loadTexture(const char* fileName)
 	return true;
 }
 
-bool TriangleModule::cleanUp()
-{
-	app->getD3D12()->flush();
-	delete debugDraw;
-	debugDraw = nullptr;
-	return true;
-}
-
-void TriangleModule::drawEditor()
+void QuadModule::drawEditor()
 {
 	if (ImGui::CollapsingHeader("Texture", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("texture"))
 	{
