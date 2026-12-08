@@ -9,16 +9,19 @@ class EditorModule : public Module
 public:
 
 	void update(double dt) override;
-
+	bool init() override;
 	
 
 private:
-	bool showAbout = false;
-	bool showTimers = false;
-	bool showConsole = false;
-	bool showHardware = false;
-	bool showWindowOptions = false;
-	bool showGraphics = false;
+
+	struct EditorWindow
+	{
+		const char* name;
+		const char* menu;                 
+		bool open;
+		std::function<void()> draw;      
+	};
+	std::vector<EditorWindow> windows;
 
 	RECT savedRect = {};
 	WindowMode windowMode = WindowMode::Windowed;
@@ -33,11 +36,9 @@ private:
 	void setWindowMode(WindowMode newMode);
 
 	void drawMenuBar();
-	void drawTimersWindow();
 	void drawConsoleWindow();
 	void drawHardwareWindow();
 	void drawWindowOptionsWindow();
-	void drawGraphicsWindow();
 	void drawAboutWindow();
 };
 

@@ -113,7 +113,7 @@ void TriangleModule::render()
 
 	commandList->SetPipelineState(pso.Get());
 	commandList->SetGraphicsRootSignature(rootSignature.Get());
-	Matrix model = Matrix::Identity;
+	Matrix model = getModelMatrix();
 
 	CameraModule* camera = app->getCameraModule();
 	Matrix view = camera->getViewMatrix();
@@ -137,11 +137,23 @@ void TriangleModule::render()
 
 	commandList->DrawInstanced(6, 1, 0, 0);
 
-	dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
-	dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+	if (showGrid) dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
+	if (showAxis) dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
 
 	debugDraw->record(commandList, width, height, view, proj);
 
+}
+
+Matrix TriangleModule::getModelMatrix() const
+{
+	Matrix scale = Matrix::CreateScale(quadScale);
+	Matrix rotation = Matrix::CreateFromYawPitchRoll(
+		XMConvertToRadians(quadRotation.y),    
+		XMConvertToRadians(quadRotation.x),     
+		XMConvertToRadians(quadRotation.z));    
+	Matrix translation = Matrix::CreateTranslation(quadPosition);
+
+	return scale * rotation * translation;
 }
 
 bool TriangleModule::cleanUp()
@@ -150,4 +162,41 @@ bool TriangleModule::cleanUp()
 	delete debugDraw;
 	debugDraw = nullptr;
 	return true;
+}
+
+void TriangleModule::drawEditor()
+{
+	if (ImGui::CollapsingHeader("Texture", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("texture"))
+	{
+		D3D12_RESOURCE_DESC desc = texture->GetDesc();
+		settingText("Size", "%llu x %u", desc.Width, desc.Height);
+		settingText("Mips", "%u", desc.MipLevels);
+
+		const char* samplerNames[] = { "Wrap + Bilinear", "Clamp + Bilinear", "Wrap + Point", "Clamp + Point" };
+		settingLabel("Sampler");
+		ImGui::Combo("##sampler", &samplerIndex, samplerNames, IM_ARRAYSIZE(samplerNames));
+		ImGui::EndTable();
+	}
+
+	if (ImGui::CollapsingHeader("Debug draw", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("debug"))
+	{
+		settingBool("Grid", showGrid);
+		settingBool("Axis", showAxis);
+		ImGui::EndTable();
+	}
+
+	if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("transform"))
+	{
+		settingVector3("Position", quadPosition);
+		settingVector3("Rotation", quadRotation, "%.1f");
+		settingVector3("Scale", quadScale);
+		ImGui::EndTable();
+
+		if (ImGui::Button("Reset transform"))
+		{
+			quadPosition = Vector3::Zero;
+			quadRotation = Vector3::Zero;
+			quadScale = Vector3::One;
+		}
+	}
 }

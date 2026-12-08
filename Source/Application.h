@@ -2,9 +2,8 @@
 
 #include "Globals.h"
 
-#include <array>
+#include <algorithm>
 #include <vector>
-#include <chrono>
 
 class Module;
 class ResourceModule;
@@ -33,11 +32,7 @@ public:
 	SamplerModule* getSamplerModule() const { return sampler; }
 	ShaderDescModule* getShaderDescModule() const { return shaderDesc; }
 	CameraModule* getCameraModule() const { return camera; }
-
-
-	float                       getFPS() const { return 1000.0f * float(MAX_FPS_TICKS) / tickSum; }
-	float                       getAvgElapsedMs() const { return tickSum / float(MAX_FPS_TICKS); }
-	uint64_t                    getElapsedMilis() const { return elapsedMilis; }
+	const std::vector<Module*>& getModules() const { return modules; }
 
 	bool                        isPaused() const { return paused; }
 	bool                        setPaused(bool p) { paused = p; return paused; }
@@ -48,11 +43,6 @@ private:
 
 	std::vector<Module*> modules;
 
-	uint64_t  lastMilis = 0;
-	TickList  tickList = {};
-	uint64_t  tickIndex = 0;
-	uint64_t  tickSum = 0;
-	uint64_t  elapsedMilis = 0;
 	bool      paused = false;
 
 	ResourceModule* resource = nullptr;

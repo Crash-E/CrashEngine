@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Globals.h"
+#include "EditorHelpers.h"
 
 class Module
 {
@@ -40,4 +41,8 @@ public:
 	{ 
 		return true; 
 	}
+
+	virtual const char* getName() const { return nullptr; }
+	virtual bool isEditorOpenByDefault() const { return false; }
+	virtual void drawEditor() {}
 };

@@ -1,28 +1,36 @@
 #include "Globals.h"
 #include "EditorModule.h"
 #include "Application.h"
-#include "TimerModule.h"
 #include "D3D12Module.h"
-#include "TriangleModule.h"
+
+bool EditorModule::init()
+{
+	for (Module* module : app->getModules())
+	{
+		if (module->getName())
+			windows.push_back({ module->getName(), "View", module->isEditorOpenByDefault(), [module]() { module->drawEditor(); } });
+	}
+	windows.push_back({ "Console",        "View", true,  [this]() { drawConsoleWindow(); } });
+	windows.push_back({ "Window Options", "View", false, [this]() { drawWindowOptionsWindow(); } });
+	windows.push_back({ "Hardware",       "Help", false, [this]() { drawHardwareWindow(); } });
+	windows.push_back({ "About",          "Help", false, [this]() { drawAboutWindow(); } });
+
+	return true;
+}
 
 void EditorModule::update(double dt)
 {
 	drawMenuBar();
 
-	TimerModule* timer = app->getTimerModule();
+	for (EditorWindow& window : windows)
+	{
+		if (!window.open)
+			continue;
 
-	fpsLog.push_back((float)(1.0 / timer->getRealDt()));
-	msLog.push_back((float)(timer->getRealDt() * 1000.0));
-
-	if (fpsLog.size() > 100) fpsLog.erase(fpsLog.begin());
-	if (msLog.size() > 100) msLog.erase(msLog.begin());
-
-	if (showTimers)        drawTimersWindow();
-	if (showConsole)       drawConsoleWindow();
-	if (showHardware)      drawHardwareWindow();
-	if (showWindowOptions) drawWindowOptionsWindow();
-	if (showGraphics)      drawGraphicsWindow();
-	if (showAbout)         drawAboutWindow();
+		if (ImGui::Begin(window.name, &window.open))
+			window.draw();
+		ImGui::End();
+	}
 
 }
 
@@ -32,17 +40,17 @@ void EditorModule::drawMenuBar()
 	{
 		if (ImGui::BeginMenu("View"))
 		{
-			ImGui::MenuItem("Graphics", nullptr, &showGraphics);
-			ImGui::MenuItem("Timers", nullptr, &showTimers);
-			ImGui::MenuItem("Console", nullptr, &showConsole);
-			ImGui::MenuItem("Window Options", nullptr, &showWindowOptions);
+			for (EditorWindow& window : windows)
+				if (strcmp(window.menu, "View") == 0)
+					ImGui::MenuItem(window.name, nullptr, &window.open);
 			ImGui::EndMenu();
 		}
 
 		if (ImGui::BeginMenu("Help"))
 		{
-			ImGui::MenuItem("Hardware", nullptr, &showHardware);
-			ImGui::MenuItem("About", nullptr, &showAbout);
+			for (EditorWindow& window : windows)
+				if (strcmp(window.menu, "Help") == 0)
+					ImGui::MenuItem(window.name, nullptr, &window.open);
 			ImGui::EndMenu();
 		}
 
@@ -50,85 +58,17 @@ void EditorModule::drawMenuBar()
 	}
 }
 
-void EditorModule::drawTimersWindow()
-{
-	TimerModule* timer = app->getTimerModule();
-
-	ImGui::Begin("Timers", &showTimers);
-
-	ImGui::Text("FPS: %.1f", 1.0 / timer->getRealDt());
-	ImGui::Text("Real time: %.3f", timer->getRealTime());
-	ImGui::Text("Game time: %.3f", timer->getGameTime());
-	ImGui::Text("Real dt: %.4f", timer->getRealDt());
-	ImGui::Text("Game dt: %.4f", timer->getGameDt());
-	ImGui::Text("Frame: %d", timer->getFrameCount());
-
-
-	if (ImGui::Button("Play"))
-		timer->play();
-	ImGui::SameLine();
-	if (ImGui::Button("Pause"))
-		timer->pause();
-	ImGui::SameLine();
-	if (ImGui::Button("Step"))
-		timer->step();
-
-	float scale = (float)timer->getTimeScale();
-	if (ImGui::SliderFloat("Time scale", &scale, 0.0f, 4.0f))
-		timer->setTimeScale(scale);
-
-	if (ImGui::Button("0.5x")) timer->setTimeScale(0.5);
-	ImGui::SameLine();
-	if (ImGui::Button("1x"))   timer->setTimeScale(1.0);
-	ImGui::SameLine();
-	if (ImGui::Button("2x"))   timer->setTimeScale(2.0);
-	ImGui::SameLine();
-	if (ImGui::Button("3x"))   timer->setTimeScale(3.0);
-	ImGui::SameLine();
-	if (ImGui::Button("4x"))   timer->setTimeScale(4.0);
-
-	float maxfps = (float)timer->getMaxFps();
-	if (ImGui::SliderFloat("MaxFps", &maxfps, 10.0f, 144.0f))
-		timer->setMaxFps(maxfps);
-
-	if (ImGui::Button("10 FPS")) timer->setMaxFps(10.0);
-	ImGui::SameLine();
-	if (ImGui::Button("30 FPS"))   timer->setMaxFps(30.0);
-	ImGui::SameLine();
-	if (ImGui::Button("60 FPS"))   timer->setMaxFps(60.0);
-	ImGui::SameLine();
-	if (ImGui::Button("120 FPS"))   timer->setMaxFps(120.0);
-	ImGui::SameLine();
-	if (ImGui::Button("144 FPS"))   timer->setMaxFps(144.0);
-
-	char title[25];
-	sprintf_s(title, 25, "Framerate %.1f", fpsLog.back());
-	ImGui::PlotHistogram("##framerate", fpsLog.data(), (int)fpsLog.size(), 0, title, 0.0f, 160.0f, ImVec2(310, 100));
-	sprintf_s(title, 25, "Milliseconds %.1f", msLog.back());
-	ImGui::PlotHistogram("##milliseconds", msLog.data(), (int)msLog.size(), 0, title, 0.0f, 40.0f, ImVec2(310, 100));
-
-
-	ImGui::End();
-
-}
-
 void EditorModule::drawConsoleWindow()
 {
-	ImGui::Begin("Console", &showConsole);
-
 	if (ImGui::Button("Clear"))
 		logLines.clear();
 
 	for (const std::string& line : logLines)
 		ImGui::TextUnformatted(line.c_str());
-
-	ImGui::End();
 }
 
 void EditorModule::drawHardwareWindow()
 {
-	ImGui::Begin("Hardware", &showHardware);
-
 	SYSTEM_INFO sysInfo;
 	GetSystemInfo(&sysInfo);
 
@@ -155,61 +95,42 @@ void EditorModule::drawHardwareWindow()
 	ImGui::Text("VRAM total: %.0f MB", desc.DedicatedVideoMemory / MB);
 	ImGui::Text("VRAM budget: %.0f MB", memInfo.Budget / MB);
 	ImGui::Text("VRAM in use: %.1f MB", memInfo.CurrentUsage / MB);
-
-	ImGui::End();
-
 }
 
 void EditorModule::drawWindowOptionsWindow()
 {
-	ImGui::Begin("Window Options", &showWindowOptions);
+	if (ImGui::CollapsingHeader("Mode", ImGuiTreeNodeFlags_DefaultOpen))
+	{
+		if (ImGui::RadioButton("Windowed", windowMode == WindowMode::Windowed))     setWindowMode(WindowMode::Windowed);
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Borderless", windowMode == WindowMode::Borderless)) setWindowMode(WindowMode::Borderless);
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Fullscreen", windowMode == WindowMode::Fullscreen)) setWindowMode(WindowMode::Fullscreen);
+	}
 
-	bool isFullscreen = (windowMode == WindowMode::Fullscreen);
-	if (ImGui::Checkbox("Fullscreen", &isFullscreen))
-		setWindowMode(isFullscreen ? WindowMode::Fullscreen : WindowMode::Windowed);
+	if (ImGui::CollapsingHeader("Size", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("size"))
+	{
+		settingLabel("Width");
+		ImGui::InputInt("##width", &windowWidth);
+		settingLabel("Height");
+		ImGui::InputInt("##height", &windowHeight);
 
-	bool isBorderless = (windowMode == WindowMode::Borderless);
-	if (ImGui::Checkbox("Borderless", &isBorderless))
-		setWindowMode(isBorderless ? WindowMode::Borderless : WindowMode::Windowed);
+		settingLabel("");
+		if (ImGui::Button("Apply")) applyWindowSize();
 
-	ImGui::Separator();
+		settingLabel("Presets");
+		if (ImGui::Button("720p")) { windowWidth = 1280; windowHeight = 720;  applyWindowSize(); }
+		ImGui::SameLine();
+		if (ImGui::Button("900p")) { windowWidth = 1600; windowHeight = 900;  applyWindowSize(); }
+		ImGui::SameLine();
+		if (ImGui::Button("1080p")) { windowWidth = 1920; windowHeight = 1080; applyWindowSize(); }
 
-	ImGui::InputInt("Width", &windowWidth);
-	ImGui::InputInt("Height", &windowHeight);
-
-	if (ImGui::Button("1280x720")) { windowWidth = 1280; windowHeight = 720;  applyWindowSize(); }
-	ImGui::SameLine();
-	if (ImGui::Button("1600x900")) { windowWidth = 1600; windowHeight = 900;  applyWindowSize(); }
-	ImGui::SameLine();
-	if (ImGui::Button("1920x1080")) { windowWidth = 1920; windowHeight = 1080; applyWindowSize(); }
-
-	if (ImGui::Button("Apply"))
-		applyWindowSize();
-
-	ImGui::End();
-
-}
-
-void EditorModule::drawGraphicsWindow()
-{
-	ImGui::Begin("Graphics", &showGraphics);
-	ImGui::ColorPicker4("Background", app->getD3D12()->getClearColor(),
-		ImGuiColorEditFlags_PickerHueWheel | ImGuiColorEditFlags_AlphaBar);
-
-	const char* samplerNames[] = { "Wrap + Bilinear", "Clamp + Bilinear", "Wrap + Point", "Clamp + Point" };
-
-	int index = app->getTriangleModule()->getSamplerIndex();
-	if (ImGui::Combo("Sampler", &index, samplerNames, IM_ARRAYSIZE(samplerNames)))
-		app->getTriangleModule()->setSamplerIndex(index);
-
-	ImGui::End();
-
+		ImGui::EndTable();
+	}
 }
 
 void EditorModule::drawAboutWindow()
 {
-	ImGui::Begin("About", &showAbout);
-
 	ImGui::Text("Crash Engine");
 	ImGui::Text("Author: Walid Nakad");
 	ImGui::Text("C++ engine made with DirectX");
@@ -221,10 +142,6 @@ void EditorModule::drawAboutWindow()
 	ImGui::Separator();
 
 	ImGui::Text("License: MIT");
-
-	ImGui::End();
-
-
 }
 
 void EditorModule::setWindowMode(WindowMode newMode)

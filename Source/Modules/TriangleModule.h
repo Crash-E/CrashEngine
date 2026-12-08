@@ -14,10 +14,16 @@ public:
 	void render() override;
 	bool cleanUp() override;
 
-	int getSamplerIndex() const { return samplerIndex; }
-	void setSamplerIndex(int index) { samplerIndex = index; }
 	const Vector3& getQuadPosition() const { return quadPosition; }
-	float getQuadRadius() const { return quadRadius; }
+	float getQuadRadius() const
+	{
+		float biggest = std::max({ quadScale.x, quadScale.y, quadScale.z });
+		return quadRadius * biggest;
+	}
+
+	const char* getName() const override { return "Quad"; }
+	void drawEditor() override;
+
 private:
 
 	ID3D12Device5* device = nullptr;
@@ -32,4 +38,10 @@ private:
 	int samplerIndex = 0;
 	Vector3 quadPosition = Vector3::Zero;
 	float quadRadius = 1.4142f;
+
+	bool showGrid = true;
+	bool showAxis = true;
+	Vector3 quadRotation = Vector3::Zero;
+	Vector3 quadScale = Vector3::One;
+	Matrix getModelMatrix() const;
 };

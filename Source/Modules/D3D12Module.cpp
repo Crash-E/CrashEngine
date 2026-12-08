@@ -151,7 +151,7 @@ void D3D12Module::postRender()
 
 	ID3D12CommandList* lists[] = { commandList.Get() };
 	queue->ExecuteCommandLists(1, lists);
-	swapChain->Present(1, 0);
+	swapChain->Present(vsync ? 1 : 0, 0);
 
 	++fenceValue;
 	queue->Signal(fence.Get(), fenceValue);
@@ -217,4 +217,21 @@ void D3D12Module::resize(UINT width, UINT height)
 	depthBuffer.Reset();
 	createDepthBuffer();
 
+}
+
+void D3D12Module::drawEditor()
+{
+	if (ImGui::CollapsingHeader("Background", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("background"))
+	{
+		settingLabel("Colour");
+		ImGui::ColorEdit4("##colour", clearColor);
+		ImGui::EndTable();
+	}
+
+	if (ImGui::CollapsingHeader("Display", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("display"))
+	{
+		settingBool("VSync", vsync);
+		settingText("Back buffers", "%u x %u x %u", BUFFER_COUNT, getWidth(), getHeight());
+		ImGui::EndTable();
+	}
 }

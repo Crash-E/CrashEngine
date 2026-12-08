@@ -2,6 +2,21 @@
 
 #include "Module.h"
 
+struct CameraSettings
+{
+	float fov = XM_PIDIV4;
+	float nearPlane = 0.1f;
+	float farPlane = 1000.0f;
+	float moveSpeed = 5.0f;
+	float shiftMultiplier = 2.0f;
+	float rotateSpeed = 1.5f;
+	float mouseSensitivity = 3.0f;
+	float zoomSpeed = 1.0f;
+	bool invertY = false;
+};
+
+
+
 class CameraModule : public Module
 {
 public:
@@ -12,6 +27,9 @@ public:
 
 	Matrix getViewMatrix() const;
 	Matrix getProjectionMatrix() const;
+
+	const char* getName() const override { return "Camera"; }
+	void drawEditor() override;
 
 private:
 	float addPitch(float angle);
@@ -25,18 +43,13 @@ private:
 	Vector3 position = Vector3(0.0f, 10.0f, 10.0f);
 	Vector3 front = Vector3(0.0f, -1.0f, -1.0f);
 	Vector3 up = Vector3::Up;
-
-	float fov = XM_PIDIV4;
 	float aspect = 16.0f / 9.0f;
-	float nearPlane = 0.1f;
-	float farPlane = 1000.0f;
-
 	int lastMouseX = 0;
 	int lastMouseY = 0;
 	int lastWheel = 0;
 
-	float mouseSensitivity = 0.003f;
-	float moveSpeed = 5.0f;
-	float rotateSpeed = 1.5f;
-	float zoomSpeed = 1.0f;
+	CameraSettings settings;
+
+	void resetView();
+	void rebuildUp();
 };

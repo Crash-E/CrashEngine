@@ -27,6 +27,7 @@ public:
 	bool isPaused() const { return paused; }
 	double getTimeScale() const { return timeScale; }
 	double getMaxFps() const { return maxFps; }
+	const char* getName() const override { return "Timers"; }
 
 	void setTimeScale(double scale) {
 		if (scale >= 4.0)
@@ -38,20 +39,24 @@ public:
 	}
 	void setMaxFps(double fps) { maxFps = fps; }
 
+	void drawEditor() override;
 private:
 	double realDt = 0.0;
 	double gameDt = 0.0;
 	
-	double timeScale = 1.0;
+	float timeScale = 1.0;
 	double realTime = 0.0;
 	double gameTime = 0.0;
 	int frameCount = 0;
-	double maxFps = 60.0;
+	float maxFps = 60.0;
 
 	bool paused = false;
 	bool stepping = false;
 
 	using Clock = std::chrono::steady_clock;
 	Clock::time_point LastFrame;
+
+	std::vector<float> fpsLog;
+	std::vector<float> msLog;
 };
 

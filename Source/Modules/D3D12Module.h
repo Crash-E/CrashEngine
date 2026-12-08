@@ -27,7 +27,6 @@ public:
 
 	HWND getHwnd() const { return hWnd; }
 	IDXGIAdapter4* getAdapter() const { return adapter.Get(); }
-	float* getClearColor() { return clearColor; }
 
 	ID3D12Device5* getDevice() const { return device.Get(); }
 	ID3D12CommandQueue* getQueue() const { return queue.Get(); }
@@ -36,9 +35,11 @@ public:
 	UINT getWidth() const { return (UINT)backBuffers[currentIndex]->GetDesc().Width; }
 	UINT getHeight() const { return backBuffers[currentIndex]->GetDesc().Height; }
 
-private:
-	float clearColor[4] = { 1.0f, 1.0f, 0.0f, 1.0f };
+	const char* getName() const override { return "Renderer"; }
+	void drawEditor() override;
 
+private:
+	float clearColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 	HWND hWnd = nullptr;
 	ComPtr<IDXGIFactory6> factory;
@@ -70,4 +71,6 @@ private:
 	void createRenderTargets();
 
 	ImGuiPass* imguiPass = nullptr;
+
+	bool vsync = true;
 };
