@@ -5,12 +5,18 @@
 #include <functional>
 
 enum class WindowMode { Windowed, Borderless, Fullscreen };
+class ImGuiPass;
 
 class EditorModule : public Module
 {
 public:
+	EditorModule();
+	~EditorModule();
+
 	bool init() override;
 	void update(double dt) override;
+	void render() override;
+	bool cleanUp() override;
 
 private:
 	struct EditorWindow
@@ -31,6 +37,7 @@ private:
 	void applyWindowSize();
 
 	std::vector<EditorWindow> windows;
+	std::unique_ptr<ImGuiPass> imguiPass;
 
 	WindowMode windowMode = WindowMode::Windowed;
 	RECT savedRect = {};

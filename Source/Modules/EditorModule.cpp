@@ -2,9 +2,28 @@
 #include "EditorModule.h"
 #include "Application.h"
 #include "D3D12Module.h"
+#include "ShaderDescModule.h"
+#include "SceneModule.h"
+#include "ImGuiPass.h"
+
+
+EditorModule::EditorModule()
+{
+
+}
+
+EditorModule::~EditorModule()
+{
+
+}
 
 bool EditorModule::init()
 {
+	D3D12Module* d3d12 = app->getD3D12();
+	ShaderDescModule* descriptors = app->getShaderDescModule();
+	UINT fontSlot = descriptors->AllocateDescriptor();
+	imguiPass = std::make_unique<ImGuiPass>(d3d12->getDevice(), d3d12->getHwnd(), descriptors -> GetCPUHandle(fontSlot), descriptors->GetGPUHandle(fontSlot));
+
 	for (Module* module : app->getModules())
 	{
 		if (module->getName())
@@ -20,7 +39,9 @@ bool EditorModule::init()
 
 void EditorModule::update(double dt)
 {
+	imguiPass->startFrame();
 	drawMenuBar();
+	app->getSceneModule()->drawSceneWindow();
 
 	for (EditorWindow& window : windows)
 	{
@@ -31,6 +52,29 @@ void EditorModule::update(double dt)
 			window.draw();
 		ImGui::End();
 	}
+}
+
+void EditorModule::render()
+{
+	D3D12Module* d3d12 = app->getD3D12();
+	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
+	D3D12_CPU_DESCRIPTOR_HANDLE rtv = d3d12->getBackBufferRTV();
+	commandList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
+
+	ID3D12DescriptorHeap* heaps[] = { app->getShaderDescModule()->GetHeap() };
+	commandList->SetDescriptorHeaps(1, heaps);
+
+	imguiPass->record(commandList);
+
+}
+
+bool EditorModule::cleanUp()
+{
+	app->getD3D12()->flush();
+	imguiPass.reset();
+
+	return true;
+
 }
 
 void EditorModule::drawMenuBar()

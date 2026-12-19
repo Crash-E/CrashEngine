@@ -6,7 +6,7 @@
 #include <memory>
 #include <dxgi1_6.h>
 
-class ImGuiPass;
+
 
 class D3D12Module :public Module
 {
@@ -16,7 +16,6 @@ public:
 
 	static const UINT BUFFER_COUNT = 2;
 	bool init() override;
-	void update(double dt) override;
 	void preRender() override;
 	void postRender() override;
 	bool cleanUp() override;
@@ -31,6 +30,7 @@ public:
 	ID3D12GraphicsCommandList* getCommandList() const { return commandList.Get(); }
 	UINT getWidth() const { return (UINT)backBuffers[currentIndex]->GetDesc().Width; }
 	UINT getHeight() const { return backBuffers[currentIndex]->GetDesc().Height; }
+	D3D12_CPU_DESCRIPTOR_HANDLE getBackBufferRTV() const { return getCPUHandle(rtvHeap.Get(), currentIndex, rtvDescriptorSize); }
 
 	const char* getName() const override { return "Renderer"; }
 	void drawEditor() override;
@@ -66,5 +66,4 @@ private:
 	float clearColor[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	bool vsync = true;
 
-	std::unique_ptr<ImGuiPass> imguiPass;
 };

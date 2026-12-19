@@ -8,7 +8,7 @@
 class Module;
 class ResourceModule;
 class TimerModule;
-class QuadModule;
+class SceneModule;
 class ShaderDescModule;
 class SamplerModule;
 class CameraModule;
@@ -21,14 +21,14 @@ public:
 	Application(int argc, wchar_t** argv, void* hWnd);
 	~Application();
 
-	bool         init();
-	void         update();
-	bool         cleanUp();
+	bool init();
+	void update();
+	bool cleanUp();
 
 	ResourceModule* getResourceModule() const { return resource; }
 	TimerModule* getTimerModule() const { return timer; }
 	D3D12Module* getD3D12() const { return d3d12; }
-	QuadModule* getQuadModule() const { return quad; }
+	SceneModule* getSceneModule() const { return model; }
 	SamplerModule* getSamplerModule() const { return sampler; }
 	ShaderDescModule* getShaderDescModule() const { return shaderDesc; }
 	CameraModule* getCameraModule() const { return camera; }
@@ -48,7 +48,7 @@ private:
 	ResourceModule* resource = nullptr;
 	TimerModule* timer = nullptr;
 	D3D12Module* d3d12 = nullptr;
-	QuadModule* quad = nullptr;
+	SceneModule* model = nullptr;
 	ShaderDescModule* shaderDesc = nullptr;
 	SamplerModule* sampler = nullptr;
 	CameraModule* camera = nullptr;	

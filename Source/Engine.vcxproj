@@ -187,6 +187,7 @@
     <ClInclude Include="Helpers\EditorHelpers.h" />
     <ClInclude Include="ImGuiPass.h" />
     <ClInclude Include="Keyboard.h" />
+    <ClInclude Include="Mesh.h" />
     <ClInclude Include="Module.h" />
     <ClInclude Include="Modules\CameraModule.h" />
     <ClInclude Include="Modules\D3D12Module.h" />
@@ -196,10 +197,11 @@
     <ClInclude Include="Modules\SamplerModule.h" />
     <ClInclude Include="Modules\ShaderDescModule.h" />
     <ClInclude Include="Modules\TimerModule.h" />
-    <ClInclude Include="Modules\QuadModule.h" />
+    <ClInclude Include="Modules\SceneModule.h" />
     <ClInclude Include="Mouse.h" />
     <ClInclude Include="PlatformHelpers.h" />
     <ClInclude Include="ReadData.h" />
+    <ClInclude Include="RenderTarget.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="SimpleMath.h" />
     <ClInclude Include="targetver.h" />
@@ -286,6 +288,7 @@
     </ClCompile>
     <ClCompile Include="ImGuiPass.cpp" />
     <ClCompile Include="Keyboard.cpp" />
+    <ClCompile Include="Mesh.cpp" />
     <ClCompile Include="Modules\CameraModule.cpp" />
     <ClCompile Include="Modules\D3D12Module.cpp" />
     <ClCompile Include="Modules\EditorModule.cpp" />
@@ -294,8 +297,9 @@
     <ClCompile Include="Modules\SamplerModule.cpp" />
     <ClCompile Include="Modules\ShaderdescModule.cpp" />
     <ClCompile Include="Modules\TimerModule.cpp" />
-    <ClCompile Include="Modules\QuadModule.cpp" />
+    <ClCompile Include="Modules\SceneModule.cpp" />
     <ClCompile Include="Mouse.cpp" />
+    <ClCompile Include="RenderTarget.cpp" />
     <ClCompile Include="SimpleMath.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
