@@ -6,7 +6,7 @@
 #include "ModuleInput.h"
 #include "Keyboard.h"
 #include "Mouse.h" 
-#include "QuadModule.h"
+#include "SceneModule.h"
 
 CameraModule::CameraModule()
 {
@@ -19,23 +19,22 @@ CameraModule::~CameraModule()
 
 void CameraModule::update(double dt)
 {
-	D3D12Module* d3d12 = app->getD3D12();
-	aspect = float(d3d12->getWidth()) / float(d3d12->getHeight());
+	SceneModule* model = app->getSceneModule();
+	aspect = model->getAspectRatio();
 
 	DirectX::Mouse::State mouse = DirectX::Mouse::Get().GetState();
 	DirectX::Keyboard::State keys = DirectX::Keyboard::Get().GetState();
 
 	int wheelDelta = mouse.scrollWheelValue - lastWheel;
 	lastWheel = mouse.scrollWheelValue;
-	if (wheelDelta != 0 && !ImGui::GetIO().WantCaptureMouse)
+	if (wheelDelta != 0 && model->isSceneHovered())
 		position += front * (wheelDelta / 120.0f) * settings.zoomSpeed;
 
-	QuadModule* quad = app->getQuadModule();
-	if (keys.F && !wasFDown && !ImGui::GetIO().WantCaptureKeyboard)
-		focus(quad->getQuadPosition(), quad->getQuadRadius());
-	wasFDown = keys.F;
+	bool keyboardInScene = (model->isSceneHovered() || model->isSceneFocused()) &&
+		!ImGui::GetIO().WantTextInput;
+	if (keys.F && !wasFDown && keyboardInScene)
 
-	if (!ImGui::GetIO().WantCaptureKeyboard)
+	if (keyboardInScene)
 	{
 		float turn = settings.rotateSpeed * (float)app->getTimerModule()->getRealDt();
 		if (keys.Left)  rotate(Vector3::Up, turn);
@@ -45,7 +44,7 @@ void CameraModule::update(double dt)
 	}
 
 	bool looking = mouse.rightButton;
-	bool orbiting = (keys.LeftAlt || keys.RightAlt) && mouse.leftButton && !ImGui::GetIO().WantCaptureMouse;
+	bool orbiting = (keys.LeftAlt || keys.RightAlt) && mouse.leftButton && (model->isSceneHovered() || wasDragging);
 
 	if (!looking && !orbiting)
 	{
@@ -69,7 +68,7 @@ void CameraModule::update(double dt)
 
 	if (orbiting)
 	{
-		orbit(dx, dy, quad->getQuadPosition());
+		orbit(dx, dy, model->getModelPosition());
 		return;
 	}
 
@@ -207,9 +206,9 @@ void CameraModule::drawEditor()
 		settingVector3("Position", position);
 		ImGui::EndTable();
 
-		QuadModule* quad = app->getQuadModule();
-		if (ImGui::Button("Focus on quad"))
-			focus(quad->getQuadPosition(), quad->getQuadRadius());
+		SceneModule* model = app->getSceneModule();
+		if (ImGui::Button("Focus on model"))
+			focus(model->getModelPosition(), model->getModelRadius());
 		ImGui::SameLine();
 		if (ImGui::Button("Reset camera"))
 		{

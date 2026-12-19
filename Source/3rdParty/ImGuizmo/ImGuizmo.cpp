@@ -787,9 +787,9 @@ namespace IMGUIZMO_NAMESPACE
    static const char* scaleInfoMask[] = { "X : %5.2f", "Y : %5.2f", "Z : %5.2f", "XYZ : %5.2f" };
    static const char* rotationInfoMask[] = { "X : %5.2f deg %5.2f rad", "Y : %5.2f deg %5.2f rad", "Z : %5.2f deg %5.2f rad", "Screen : %5.2f deg %5.2f rad" };
    static const int translationInfoIndex[] = { 0,0,0, 1,0,0, 2,0,0, 1,2,0, 0,2,0, 0,1,0, 0,1,2 };
-   static const float quadMin = 0.5f;
-   static const float quadMax = 0.8f;
-   static const float quadUV[8] = { quadMin, quadMin, quadMin, quadMax, quadMax, quadMax, quadMax, quadMin };
+   static const float modelMin = 0.5f;
+   static const float modelMax = 0.8f;
+   static const float modelUV[8] = { modelMin, modelMin, modelMin, modelMax, modelMax, modelMax, modelMax, modelMin };
    static const int halfCircleSegmentCount = 64;
    static const float snapTension = 0.5f;
 
@@ -1611,14 +1611,14 @@ namespace IMGUIZMO_NAMESPACE
          {
             if (belowPlaneLimit && Contains(op, TRANSLATE_PLANS[i]))
             {
-               ImVec2 screenQuadPts[4];
+               ImVec2 screenmodelPts[4];
                for (int j = 0; j < 4; ++j)
                {
-                  vec_t cornerWorldPos = (dirPlaneX * quadUV[j * 2] + dirPlaneY * quadUV[j * 2 + 1]) * gContext.mScreenFactor;
-                  screenQuadPts[j] = worldToPos(cornerWorldPos, gContext.mMVP);
+                  vec_t cornerWorldPos = (dirPlaneX * modelUV[j * 2] + dirPlaneY * modelUV[j * 2 + 1]) * gContext.mScreenFactor;
+                  screenmodelPts[j] = worldToPos(cornerWorldPos, gContext.mMVP);
                }
-               drawList->AddPolyline(screenQuadPts, 4, GetColorU32(DIRECTION_X + i), true, 1.0f);
-               drawList->AddConvexPolyFilled(screenQuadPts, 4, colors[i + 4]);
+               drawList->AddPolyline(screenmodelPts, 4, GetColorU32(DIRECTION_X + i), true, 1.0f);
+               drawList->AddConvexPolyFilled(screenmodelPts, 4, colors[i + 4]);
             }
          }
       }
@@ -2127,7 +2127,7 @@ namespace IMGUIZMO_NAMESPACE
 
          const float dx = dirPlaneX.Dot3((posOnPlan - gContext.mModel.v.position) * (1.f / gContext.mScreenFactor));
          const float dy = dirPlaneY.Dot3((posOnPlan - gContext.mModel.v.position) * (1.f / gContext.mScreenFactor));
-         if (belowPlaneLimit && dx >= quadUV[0] && dx <= quadUV[4] && dy >= quadUV[1] && dy <= quadUV[3] && Contains(op, TRANSLATE_PLANS[i]))
+         if (belowPlaneLimit && dx >= modelUV[0] && dx <= modelUV[4] && dy >= modelUV[1] && dy <= modelUV[3] && Contains(op, TRANSLATE_PLANS[i]))
          {
             if ((!isAxisMasked || isMultipleAxesMasked) && !isNoAxesMasked)
                break;

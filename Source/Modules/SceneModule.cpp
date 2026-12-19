@@ -1,5 +1,5 @@
 #include "Globals.h"
-#include "QuadModule.h"
+#include "SceneModule.h"
 #include "Application.h"
 #include "D3D12Module.h"
 #include "ResourceModule.h"
@@ -16,15 +16,15 @@ struct Vertex
 	Vector2 uv;
 };
 
-QuadModule::QuadModule()
+SceneModule::SceneModule()
 {
 }
 
-QuadModule::~QuadModule()
+SceneModule::~SceneModule()
 {
 }
 
-bool QuadModule::init()
+bool SceneModule::init()
 {
 	device = app->getD3D12()->getDevice();
 
@@ -102,18 +102,33 @@ bool QuadModule::init()
 
 	debugDraw = std::make_unique<DebugDrawPass>(device, app->getD3D12()->getQueue());
 
+	ShaderDescModule* descriptors = app->getShaderDescModule();
+	UINT sceneSlot = descriptors->AllocateDescriptor();
+	renderTarget.init(device, descriptors->GetCPUHandle(sceneSlot), descriptors->GetGPUHandle(sceneSlot));
+	 
+
 	return true;
 }
 
-void QuadModule::render()
+void SceneModule::preRender()
+{
+	if (viewportWidth != renderTarget.getWidth() || viewportHeight != renderTarget.getHeight())
+	{
+		app->getD3D12()->flush();
+		renderTarget.resize(viewportWidth, viewportHeight);
+	}
+}
+
+void SceneModule::render()
 {
 	D3D12Module* d3d12 = app->getD3D12();
 	ShaderDescModule* descriptors = app->getShaderDescModule();
 	SamplerModule* samplers = app->getSamplerModule();
 
 	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
-	UINT width = d3d12->getWidth();
-	UINT height = d3d12->getHeight();
+	INT width = renderTarget.getWidth();
+	UINT height = renderTarget.getHeight();
+	renderTarget.begin(commandList);
 
 	commandList->SetPipelineState(pso.Get());
 	commandList->SetGraphicsRootSignature(rootSignature.Get());
@@ -149,28 +164,54 @@ void QuadModule::render()
 	if (showAxis) dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
 
 	debugDraw->record(commandList, width, height, view, proj);
+	renderTarget.end(commandList);
 }
 
-bool QuadModule::cleanUp()
+bool SceneModule::cleanUp()
 {
 	app->getD3D12()->flush();
 	debugDraw.reset();
 	return true;
 }
 
-Matrix QuadModule::getModelMatrix() const
+void SceneModule::drawSceneWindow()
 {
-	Matrix scale = Matrix::CreateScale(quadScale);
+	ImGui::SetNextWindowSize(ImVec2(960.0f, 540.0f), ImGuiCond_FirstUseEver);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+	bool open = ImGui::Begin("Scene", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+	ImGui::PopStyleVar();
+
+	sceneHovered = false;
+	sceneFocused = false;
+
+	if (open)
+	{
+		ImVec2 size = ImGui::GetContentRegionAvail();
+		viewportWidth = std::max(1u, UINT(size.x));
+		viewportHeight = std::max(1u, UINT(size.y));
+
+		ImGui::Image((ImTextureID)renderTarget.getSrvGpuHandle().ptr, size);
+		sceneHovered = ImGui::IsItemHovered();
+		sceneFocused = ImGui::IsWindowFocused();
+	}
+	ImGui::End();
+
+}
+
+
+Matrix SceneModule::getModelMatrix() const
+{
+	Matrix scale = Matrix::CreateScale(modelScale);
 	Matrix rotation = Matrix::CreateFromYawPitchRoll(
-		XMConvertToRadians(quadRotation.y),
-		XMConvertToRadians(quadRotation.x),
-		XMConvertToRadians(quadRotation.z));
-	Matrix translation = Matrix::CreateTranslation(quadPosition);
+		XMConvertToRadians(modelRotation.y),
+		XMConvertToRadians(modelRotation.x),
+		XMConvertToRadians(modelRotation.z));
+	Matrix translation = Matrix::CreateTranslation(modelPosition);
 
 	return scale * rotation * translation;
 }
 
-bool QuadModule::loadTexture(const char* fileName)
+bool SceneModule::loadTexture(const char* fileName)
 {
 	std::filesystem::path path = std::filesystem::path("Assets") / fileName;
 
@@ -192,7 +233,7 @@ bool QuadModule::loadTexture(const char* fileName)
 	return true;
 }
 
-void QuadModule::drawEditor()
+void SceneModule::drawEditor()
 {
 	if (ImGui::CollapsingHeader("Texture", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("texture"))
 	{
@@ -220,16 +261,16 @@ void QuadModule::drawEditor()
 	}
 	if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("transform"))
 	{
-		settingVector3("Position", quadPosition);
-		settingVector3("Rotation", quadRotation, "%.1f");
-		settingVector3("Scale", quadScale);
+		settingVector3("Position", modelPosition);
+		settingVector3("Rotation", modelRotation, "%.1f");
+		settingVector3("Scale", modelScale);
 		ImGui::EndTable();
 
 		if (ImGui::Button("Reset transform"))
 		{
-			quadPosition = Vector3::Zero;
-			quadRotation = Vector3::Zero;
-			quadScale = Vector3::One;
+			modelPosition = Vector3::Zero;
+			modelRotation = Vector3::Zero;
+			modelScale = Vector3::One;
 		}
 	}
 	if (ImGui::CollapsingHeader("Material", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("material"))

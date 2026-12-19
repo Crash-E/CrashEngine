@@ -1,6 +1,6 @@
 #include "Globals.h"
 #include "D3D12Module.h"
-#include "ImGuiPass.h"
+
 
 D3D12Module::D3D12Module(HWND hwnd)
 {
@@ -91,16 +91,10 @@ bool D3D12Module::init()
 		return false;
 	fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
 
-	imguiPass = std::make_unique<ImGuiPass>(device.Get(), hWnd);
-	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-
 	return true;
 }
 
-void D3D12Module::update(double dt)
-{
-	imguiPass->startFrame();
-}
+
 
 void D3D12Module::preRender()
 {
@@ -125,15 +119,11 @@ void D3D12Module::preRender()
 	commandList->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
 	commandList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 	commandList->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
+
 }
 
 void D3D12Module::postRender()
 {
-	D3D12_CPU_DESCRIPTOR_HANDLE rtv = getCPUHandle(rtvHeap.Get(), currentIndex, rtvDescriptorSize);
-	commandList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
-
-	imguiPass->record(commandList.Get());
-
 	transition(commandList.Get(), backBuffers[currentIndex].Get(),
 		D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
 
@@ -152,7 +142,6 @@ void D3D12Module::postRender()
 bool D3D12Module::cleanUp()
 {
 	flush();
-	imguiPass.reset();
 	CloseHandle(fenceEvent);
 
 	return true;

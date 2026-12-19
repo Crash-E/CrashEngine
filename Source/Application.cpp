@@ -5,7 +5,7 @@
 #include "TimerModule.h"
 #include "EditorModule.h"
 #include "ResourceModule.h"
-#include "QuadModule.h"
+#include "SceneModule.h"
 #include "ShaderDescModule.h"
 #include "SamplerModule.h"
 #include "CameraModule.h"
@@ -22,8 +22,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 	modules.push_back(shaderDesc);
 	sampler = new SamplerModule();
 	modules.push_back(sampler);
-	quad = new QuadModule();
-	modules.push_back(quad);
+	model = new SceneModule();
+	modules.push_back(model);
 	camera = new CameraModule();
 	modules.push_back(camera);
 	modules.push_back(new EditorModule());

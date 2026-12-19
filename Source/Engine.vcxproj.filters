@@ -31,7 +31,7 @@
     <ClCompile Include="Modules\D3D12Module.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
-    <ClCompile Include="Modules\QuadModule.cpp">
+    <ClCompile Include="Modules\SceneModule.cpp">
       <Filter>Modules</Filter>
     </ClCompile>
     <ClCompile Include="Modules\EditorModule.cpp">
@@ -45,6 +45,12 @@
     </ClCompile>
     <ClCompile Include="Modules\CameraModule.cpp">
       <Filter>Modules</Filter>
+    </ClCompile>
+    <ClCompile Include="RenderTarget.cpp">
+      <Filter>Helpers</Filter>
+    </ClCompile>
+    <ClCompile Include="Mesh.cpp">
+      <Filter>Helpers</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -82,7 +88,7 @@
     <ClInclude Include="Modules\D3D12Module.h">
       <Filter>Modules</Filter>
     </ClInclude>
-    <ClInclude Include="Modules\QuadModule.h">
+    <ClInclude Include="Modules\SceneModule.h">
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Modules\EditorModule.h">
@@ -101,6 +107,12 @@
       <Filter>Modules</Filter>
     </ClInclude>
     <ClInclude Include="Helpers\EditorHelpers.h">
+      <Filter>Helpers</Filter>
+    </ClInclude>
+    <ClInclude Include="RenderTarget.h">
+      <Filter>Helpers</Filter>
+    </ClInclude>
+    <ClInclude Include="Mesh.h">
       <Filter>Helpers</Filter>
     </ClInclude>
   </ItemGroup>
