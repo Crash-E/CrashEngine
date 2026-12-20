@@ -33,6 +33,8 @@ void CameraModule::update(double dt)
 	bool keyboardInScene = (model->isSceneHovered() || model->isSceneFocused()) &&
 		!ImGui::GetIO().WantTextInput;
 	if (keys.F && !wasFDown && keyboardInScene)
+		focus(model->getModelPosition(), model->getModelRadius());
+	wasFDown = keys.F;
 
 	if (keyboardInScene)
 	{
