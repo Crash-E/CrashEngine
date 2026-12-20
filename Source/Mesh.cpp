@@ -33,9 +33,9 @@ namespace
 		for (size_t i = 0; i < count; ++i)
 		{
 			memcpy(data + i * stride, source + i * sourceStride, elemSize);
-
-			return true;
 		}
+
+		return true;
 	}
 
 	bool loadAttribute(uint8_t* data, size_t elemSize, size_t stride, size_t count, const tinygltf::Model& model, const tinygltf::Primitive& primitive, const char* name)

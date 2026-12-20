@@ -52,6 +52,9 @@
     <ClCompile Include="Mesh.cpp">
       <Filter>Helpers</Filter>
     </ClCompile>
+    <ClCompile Include="Model.cpp">
+      <Filter>Helpers</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="3rdParty\imgui-docking\backends\imgui_impl_dx12.h" />
@@ -113,6 +116,9 @@
       <Filter>Helpers</Filter>
     </ClInclude>
     <ClInclude Include="Mesh.h">
+      <Filter>Helpers</Filter>
+    </ClInclude>
+    <ClInclude Include="Model.h">
       <Filter>Helpers</Filter>
     </ClInclude>
   </ItemGroup>
