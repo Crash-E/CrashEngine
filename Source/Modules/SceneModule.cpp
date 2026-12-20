@@ -10,11 +10,6 @@
 #include "CameraModule.h"
 #include <filesystem>
 
-struct Vertex
-{
-	Vector3 position;
-	Vector2 uv;
-};
 
 SceneModule::SceneModule()
 {
@@ -29,6 +24,12 @@ bool SceneModule::init()
 	device = app->getD3D12()->getDevice();
 
 	srvSlot = app->getShaderDescModule()->AllocateDescriptor();
+	
+	if (!model.load("Assets/Models/Duck/Duck.gltf"))
+		return false;
+
+	strcpy_s(textureName, model.getTextureFile().c_str());
+	
 	if (!loadTexture(textureName))
 		return false;
 
@@ -55,23 +56,6 @@ bool SceneModule::init()
 	if (FAILED(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature))))
 		return false;
 
-	Vertex vertices[6] =
-	{
-		{ Vector3(-1.0f, -1.0f, 0.0f), Vector2(-0.2f,  1.2f) },
-		{ Vector3(-1.0f,  1.0f, 0.0f), Vector2(-0.2f, -0.2f) },
-		{ Vector3(1.0f,  1.0f, 0.0f), Vector2(1.2f, -0.2f) },
-		{ Vector3(-1.0f, -1.0f, 0.0f), Vector2(-0.2f,  1.2f) },
-		{ Vector3(1.0f,  1.0f, 0.0f), Vector2(1.2f, -0.2f) },
-		{ Vector3(1.0f, -1.0f, 0.0f), Vector2(1.2f,  1.2f) }
-	};
-
-	vertexBuffer = app->getResourceModule()->CreateDefaultBuffer(vertices, sizeof(vertices));
-	if (!vertexBuffer)
-		return false;
-
-	vbView.BufferLocation = vertexBuffer->GetGPUVirtualAddress();
-	vbView.SizeInBytes = sizeof(vertices);
-	vbView.StrideInBytes = sizeof(Vertex);
 
 	auto dataVS = DX::ReadData(L"QuadVS.cso");
 	auto dataPS = DX::ReadData(L"QuadPS.cso");
@@ -93,6 +77,7 @@ bool SceneModule::init()
 	psoDesc.SampleDesc = { 1, 0 };
 	psoDesc.SampleMask = 0xffffffff;
 	psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+	psoDesc.RasterizerState.FrontCounterClockwise = TRUE;
 	psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
 	psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
 	psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
@@ -126,19 +111,19 @@ void SceneModule::render()
 	SamplerModule* samplers = app->getSamplerModule();
 
 	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
-	INT width = renderTarget.getWidth();
+	UINT width = renderTarget.getWidth();
 	UINT height = renderTarget.getHeight();
 	renderTarget.begin(commandList);
 
 	commandList->SetPipelineState(pso.Get());
 	commandList->SetGraphicsRootSignature(rootSignature.Get());
-	Matrix model = getModelMatrix();
+	Matrix world = getModelMatrix();
 
 	CameraModule* camera = app->getCameraModule();
 	Matrix view = camera->getViewMatrix();
 	Matrix proj = camera->getProjectionMatrix();
 
-	Matrix mvp = (model * view * proj).Transpose();
+	Matrix mvp = (world * view * proj).Transpose();
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
 	float uvTransform[4] = { uvTiling.x, uvTiling.y, uvOffset.x, uvOffset.y };
@@ -156,9 +141,8 @@ void SceneModule::render()
 	commandList->RSSetScissorRects(1, &scissor);
 
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	commandList->IASetVertexBuffers(0, 1, &vbView);
 
-	commandList->DrawInstanced(6, 1, 0, 0);
+	model.draw(commandList);
 
 	if (showGrid) dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
 	if (showAxis) dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
@@ -190,8 +174,15 @@ void SceneModule::drawSceneWindow()
 		viewportWidth = std::max(1u, UINT(size.x));
 		viewportHeight = std::max(1u, UINT(size.y));
 
+		ImVec2 cursor = ImGui::GetCursorPos();
 		ImGui::Image((ImTextureID)renderTarget.getSrvGpuHandle().ptr, size);
-		sceneHovered = ImGui::IsItemHovered();
+
+		if (size.x > 0.0f && size.y > 0.0f)
+		{
+			ImGui::SetCursorPos(cursor);
+			ImGui::InvisibleButton("##sceneInput", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+			sceneHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+		}
 		sceneFocused = ImGui::IsWindowFocused();
 	}
 	ImGui::End();
@@ -213,7 +204,7 @@ Matrix SceneModule::getModelMatrix() const
 
 bool SceneModule::loadTexture(const char* fileName)
 {
-	std::filesystem::path path = std::filesystem::path("Assets") / fileName;
+	std::filesystem::path path = fileName;
 
 	if (!std::filesystem::exists(path))
 	{
@@ -245,9 +236,11 @@ void SceneModule::drawEditor()
 		if (ImGui::Button("Load"))
 			loadTexture(textureName);
 		ImGui::SameLine();
-		if (ImGui::Button("Dog")) { strcpy_s(textureName, "dog.dds");  loadTexture(textureName); }
+		if (ImGui::Button("Duck")) { strcpy_s(textureName, model.getTextureFile().c_str()); loadTexture(textureName); }
 		ImGui::SameLine();
-		if (ImGui::Button("Test")) { strcpy_s(textureName, "test.jpg"); loadTexture(textureName); }
+		if (ImGui::Button("Dog")) { strcpy_s(textureName, "Assets/dog.dds");  loadTexture(textureName); }
+		ImGui::SameLine();
+		if (ImGui::Button("Test")) { strcpy_s(textureName, "Assets/test.jpg"); loadTexture(textureName); }
 
 		D3D12_RESOURCE_DESC desc = texture->GetDesc();
 		settingText("Loaded", "%ls", texturePath.c_str());
@@ -270,7 +263,8 @@ void SceneModule::drawEditor()
 		{
 			modelPosition = Vector3::Zero;
 			modelRotation = Vector3::Zero;
-			modelScale = Vector3::One;
+			modelScale = Vector3(0.01f, 0.01f, 0.01f);
+
 		}
 	}
 	if (ImGui::CollapsingHeader("Material", ImGuiTreeNodeFlags_DefaultOpen) && beginSettings("material"))

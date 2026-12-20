@@ -2,6 +2,7 @@
 
 #include "Module.h"
 #include "RenderTarget.h"
+#include "Model.h"
 #include <string>
 
 class DebugDrawPass;
@@ -17,11 +18,12 @@ public:
 	void render() override;
 	bool cleanUp() override;
 
-	const Vector3& getModelPosition() const { return modelPosition; }
+	Vector3 getModelPosition() const { return Vector3::Transform(model.getCentre(), getModelMatrix()); }
 	float getModelRadius() const
 	{
 		float biggest = std::max({ modelScale.x, modelScale.y, modelScale.z });
-		return modelRadius * biggest;
+		
+		return model.getRadius() * biggest;
 	}
 	void drawSceneWindow();
 	bool isSceneHovered() const { return sceneHovered; }
@@ -42,8 +44,7 @@ private:
 	ComPtr<ID3D12PipelineState> pso;
 	ComPtr<ID3D12RootSignature> rootSignature;
 
-	ComPtr<ID3D12Resource> vertexBuffer;
-	D3D12_VERTEX_BUFFER_VIEW vbView = {};
+	Model model;
 
 	std::wstring texturePath;
 	ComPtr<ID3D12Resource> texture;
@@ -56,9 +57,8 @@ private:
 	Vector2 uvOffset = Vector2(0.0f, 0.0f);
 
 	Vector3 modelRotation = Vector3::Zero;
-	Vector3 modelScale = Vector3::One;
+	Vector3 modelScale = Vector3(0.01f, 0.01f, 0.01f);
 	Vector3 modelPosition = Vector3::Zero;
-	float modelRadius = 1.4142f;
 
 	bool showGrid = true;
 	bool showAxis = true;
