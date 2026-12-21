@@ -60,7 +60,9 @@ private:
 	Vector3 modelRotation = Vector3::Zero;
 	Vector3 modelScale = Vector3(0.01f, 0.01f, 0.01f);
 	Vector3 modelPosition = Vector3::Zero;
+
 	ImGuizmo::OPERATION gizmoOperation = ImGuizmo::TRANSLATE;
+	ImGuizmo::MODE gizmoMode = ImGuizmo::WORLD;
 
 	bool showGrid = true;
 	bool showAxis = true;

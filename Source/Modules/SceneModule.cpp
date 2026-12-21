@@ -185,12 +185,20 @@ void SceneModule::drawSceneWindow()
 			ImGuizmo::SetDrawlist();
 			ImGuizmo::SetRect(imageTopLeft.x, imageTopLeft.y, size.x, size.y);
 
+			bool keysForGizmo = (sceneHovered || ImGui::IsWindowFocused()) && !ImGui::GetIO().WantTextInput && !ImGui::IsMouseDown(ImGuiMouseButton_Right);
+			if (keysForGizmo)
+			{
+				if (ImGui::IsKeyPressed(ImGuiKey_W)) gizmoOperation = ImGuizmo::TRANSLATE;
+				if (ImGui::IsKeyPressed(ImGuiKey_E)) gizmoOperation = ImGuizmo::ROTATE;
+				if (ImGui::IsKeyPressed(ImGuiKey_R)) gizmoOperation = ImGuizmo::SCALE;
+			}
+
 			CameraModule* camera = app->getCameraModule();
 			Matrix view = camera->getViewMatrix();
 			Matrix proj = camera->getProjectionMatrix();
 			Matrix world = getModelMatrix();
 
-			if (ImGuizmo::Manipulate(&view._11, &proj._11, gizmoOperation, ImGuizmo::WORLD, &world._11))
+			if (ImGuizmo::Manipulate(&view._11, &proj._11, gizmoOperation, gizmoMode, &world._11))
 			{
 				Quaternion rotation;
 				world.Decompose(modelScale, rotation, modelPosition);
@@ -279,12 +287,18 @@ void SceneModule::drawEditor()
 		settingVector3("Position", modelPosition);
 		settingVector3("Rotation", modelRotation, "%.1f");
 		settingVector3("Scale", modelScale);
+
 		settingLabel("Gizmo");
 		if (ImGui::RadioButton("Move", gizmoOperation == ImGuizmo::TRANSLATE)) gizmoOperation = ImGuizmo::TRANSLATE;
 		ImGui::SameLine();
 		if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE)) gizmoOperation = ImGuizmo::ROTATE;
 		ImGui::SameLine();
 		if (ImGui::RadioButton("Scale", gizmoOperation == ImGuizmo::SCALE)) gizmoOperation = ImGuizmo::SCALE;
+
+		settingLabel("Space");
+		if (ImGui::RadioButton("World", gizmoMode == ImGuizmo::WORLD)) gizmoMode = ImGuizmo::WORLD;
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Local", gizmoMode == ImGuizmo::LOCAL)) gizmoMode = ImGuizmo::LOCAL;
 		ImGui::EndTable();
 
 		if (ImGui::Button("Reset transform"))
