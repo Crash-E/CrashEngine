@@ -5,6 +5,7 @@
 #include "ShaderDescModule.h"
 #include "SceneModule.h"
 #include "ImGuiPass.h"
+#include "ImGuizmo.h"
 
 
 EditorModule::EditorModule()
@@ -24,6 +25,8 @@ bool EditorModule::init()
 	UINT fontSlot = descriptors->AllocateDescriptor();
 	imguiPass = std::make_unique<ImGuiPass>(d3d12->getDevice(), d3d12->getHwnd(), descriptors -> GetCPUHandle(fontSlot), descriptors->GetGPUHandle(fontSlot));
 
+	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
+
 	for (Module* module : app->getModules())
 	{
 		if (module->getName())
@@ -40,6 +43,7 @@ bool EditorModule::init()
 void EditorModule::update(double dt)
 {
 	imguiPass->startFrame();
+	ImGuizmo::BeginFrame();
 	drawMenuBar();
 	app->getSceneModule()->drawSceneWindow();
 

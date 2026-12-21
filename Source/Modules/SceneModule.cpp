@@ -9,6 +9,7 @@
 #include "SamplerModule.h"
 #include "CameraModule.h"
 #include <filesystem>
+#include "ImGuizmo.h"
 
 
 SceneModule::SceneModule()
@@ -179,9 +180,25 @@ void SceneModule::drawSceneWindow()
 
 		if (size.x > 0.0f && size.y > 0.0f)
 		{
-			ImGui::SetCursorPos(cursor);
-			ImGui::InvisibleButton("##sceneInput", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
-			sceneHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+			ImVec2 imageTopLeft = ImGui::GetItemRectMin();
+			ImGuizmo::SetOrthographic(false);
+			ImGuizmo::SetDrawlist();
+			ImGuizmo::SetRect(imageTopLeft.x, imageTopLeft.y, size.x, size.y);
+
+			CameraModule* camera = app->getCameraModule();
+			Matrix view = camera->getViewMatrix();
+			Matrix proj = camera->getProjectionMatrix();
+			Matrix world = getModelMatrix();
+
+			if (ImGuizmo::Manipulate(&view._11, &proj._11, ImGuizmo::TRANSLATE, ImGuizmo::WORLD, &world._11))
+				modelPosition = world.Translation();
+
+			if (!ImGuizmo::IsOver() && !ImGuizmo::IsUsing())
+			{
+				ImGui::SetCursorPos(cursor);
+				ImGui::InvisibleButton("##sceneInput", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+				sceneHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+			}
 		}
 		sceneFocused = ImGui::IsWindowFocused();
 	}
