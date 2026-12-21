@@ -2945,7 +2945,7 @@ void plane(DD_EXPLICIT_CONTEXT_ONLY(ContextHandle ctx,) ddVec3_In center, ddVec3
     DD_PLANE_V(v4, -, +);
     #undef DD_PLANE_V
 
-    // Draw the wireframe plane modelrilateral:
+    // Draw the wireframe plane quadrilateral:
     line(DD_EXPLICIT_CONTEXT_ONLY(ctx,) v1, v2, planeColor, durationMillis, depthEnabled);
     line(DD_EXPLICIT_CONTEXT_ONLY(ctx,) v2, v3, planeColor, durationMillis, depthEnabled);
     line(DD_EXPLICIT_CONTEXT_ONLY(ctx,) v3, v4, planeColor, durationMillis, depthEnabled);
