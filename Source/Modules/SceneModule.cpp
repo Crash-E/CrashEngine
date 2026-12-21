@@ -190,8 +190,13 @@ void SceneModule::drawSceneWindow()
 			Matrix proj = camera->getProjectionMatrix();
 			Matrix world = getModelMatrix();
 
-			if (ImGuizmo::Manipulate(&view._11, &proj._11, ImGuizmo::TRANSLATE, ImGuizmo::WORLD, &world._11))
-				modelPosition = world.Translation();
+			if (ImGuizmo::Manipulate(&view._11, &proj._11, gizmoOperation, ImGuizmo::WORLD, &world._11))
+			{
+				Quaternion rotation;
+				world.Decompose(modelScale, rotation, modelPosition);
+				Vector3 euler = rotation.ToEuler();
+				modelRotation = Vector3(XMConvertToDegrees(euler.x), XMConvertToDegrees(euler.y), XMConvertToDegrees(euler.z));
+			}
 
 			if (!ImGuizmo::IsOver() && !ImGuizmo::IsUsing())
 			{
@@ -274,6 +279,12 @@ void SceneModule::drawEditor()
 		settingVector3("Position", modelPosition);
 		settingVector3("Rotation", modelRotation, "%.1f");
 		settingVector3("Scale", modelScale);
+		settingLabel("Gizmo");
+		if (ImGui::RadioButton("Move", gizmoOperation == ImGuizmo::TRANSLATE)) gizmoOperation = ImGuizmo::TRANSLATE;
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE)) gizmoOperation = ImGuizmo::ROTATE;
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Scale", gizmoOperation == ImGuizmo::SCALE)) gizmoOperation = ImGuizmo::SCALE;
 		ImGui::EndTable();
 
 		if (ImGui::Button("Reset transform"))
