@@ -9,6 +9,7 @@
 #include "SamplerModule.h"
 #include "CameraModule.h"
 #include <filesystem>
+#include "ImGuizmo.h"
 
 
 SceneModule::SceneModule()
@@ -179,9 +180,38 @@ void SceneModule::drawSceneWindow()
 
 		if (size.x > 0.0f && size.y > 0.0f)
 		{
-			ImGui::SetCursorPos(cursor);
-			ImGui::InvisibleButton("##sceneInput", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
-			sceneHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+			ImVec2 imageTopLeft = ImGui::GetItemRectMin();
+			ImGuizmo::SetOrthographic(false);
+			ImGuizmo::SetDrawlist();
+			ImGuizmo::SetRect(imageTopLeft.x, imageTopLeft.y, size.x, size.y);
+
+			bool keysForGizmo = (sceneHovered || ImGui::IsWindowFocused()) && !ImGui::GetIO().WantTextInput && !ImGui::IsMouseDown(ImGuiMouseButton_Right);
+			if (keysForGizmo)
+			{
+				if (ImGui::IsKeyPressed(ImGuiKey_W)) gizmoOperation = ImGuizmo::TRANSLATE;
+				if (ImGui::IsKeyPressed(ImGuiKey_E)) gizmoOperation = ImGuizmo::ROTATE;
+				if (ImGui::IsKeyPressed(ImGuiKey_R)) gizmoOperation = ImGuizmo::SCALE;
+			}
+
+			CameraModule* camera = app->getCameraModule();
+			Matrix view = camera->getViewMatrix();
+			Matrix proj = camera->getProjectionMatrix();
+			Matrix world = getModelMatrix();
+
+			if (ImGuizmo::Manipulate(&view._11, &proj._11, gizmoOperation, gizmoMode, &world._11))
+			{
+				Quaternion rotation;
+				world.Decompose(modelScale, rotation, modelPosition);
+				Vector3 euler = rotation.ToEuler();
+				modelRotation = Vector3(XMConvertToDegrees(euler.x), XMConvertToDegrees(euler.y), XMConvertToDegrees(euler.z));
+			}
+
+			if (!ImGuizmo::IsOver() && !ImGuizmo::IsUsing())
+			{
+				ImGui::SetCursorPos(cursor);
+				ImGui::InvisibleButton("##sceneInput", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+				sceneHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+			}
 		}
 		sceneFocused = ImGui::IsWindowFocused();
 	}
@@ -257,6 +287,18 @@ void SceneModule::drawEditor()
 		settingVector3("Position", modelPosition);
 		settingVector3("Rotation", modelRotation, "%.1f");
 		settingVector3("Scale", modelScale);
+
+		settingLabel("Gizmo");
+		if (ImGui::RadioButton("Move", gizmoOperation == ImGuizmo::TRANSLATE)) gizmoOperation = ImGuizmo::TRANSLATE;
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Rotate", gizmoOperation == ImGuizmo::ROTATE)) gizmoOperation = ImGuizmo::ROTATE;
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Scale", gizmoOperation == ImGuizmo::SCALE)) gizmoOperation = ImGuizmo::SCALE;
+
+		settingLabel("Space");
+		if (ImGui::RadioButton("World", gizmoMode == ImGuizmo::WORLD)) gizmoMode = ImGuizmo::WORLD;
+		ImGui::SameLine();
+		if (ImGui::RadioButton("Local", gizmoMode == ImGuizmo::LOCAL)) gizmoMode = ImGuizmo::LOCAL;
 		ImGui::EndTable();
 
 		if (ImGui::Button("Reset transform"))
